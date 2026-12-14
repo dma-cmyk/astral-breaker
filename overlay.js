@@ -1,8 +1,8 @@
 import {V,clamp,lerp} from './airframe.js';
 import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js';
-import {forms,guns} from './battle.js';
-import {drawHorde} from './horde.js';
-import {cutting,limitMeter,cutIn} from './overdrive.js';
+import {forms,guns} from './battle.js?v=starnova1';
+import {drawHorde} from './horde.js?v=starnova1';
+import {cutting,limitMeter,cutIn} from './overdrive.js?v=starnova1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){

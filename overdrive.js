@@ -2,7 +2,7 @@
 // HUD elements. There are no UI timers that can keep running while paused.
 import {clamp} from './airframe.js';
 import {W,H,narrow,unit as U,canTouch,hud as h,reducedMotion as motion} from './view.js';
-import {LIMIT_SECONDS} from './battle.js';
+import {LIMIT_SECONDS} from './battle.js?v=starnova1';
 const {min,max,round}=Math;
 const pilot=new Image();
 pilot.src='./overdrive-pilot.webp';
