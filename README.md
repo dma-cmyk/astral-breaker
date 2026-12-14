@@ -1,6 +1,20 @@
 # ASTRAL BREAKER
 
-[ブラウザでプレイする](https://dma-cmyk.github.io/astral-breaker/)
+[![ASTRAL BREAKER OVERDRIVE。コックピットのパイロットとゲームロゴ](media/cover.webp)](https://dma-cmyk.github.io/astral-breaker/)
+
+**三段変形で弾幕を抜けろ。ゲージが満ちたら、リミッター解除。**
+
+[🎮 ブラウザで遊ぶ](https://dma-cmyk.github.io/astral-breaker/)　·　[▶ 戦闘PVを見る（41秒・音あり）](https://dma-cmyk.github.io/astral-breaker/media/overdrive-pv.mp4)
+
+## OVERDRIVE
+
+[![実プレイ：リミッター解除のカットインと、金色の軌跡を描く機体](media/overdrive.gif)](https://dma-cmyk.github.io/astral-breaker/media/overdrive-pv.mp4)
+
+戦闘機・ホバー・人型を切り替えながら空中戦。**R**で解除すると、パイロットのボイスと専用曲が流れ、10秒間パワーアップします。
+
+![空中要塞エレボスの60発一斉射。赤と金の軌跡が雲海で交差する](media/fortress.webp)
+
+**空中要塞戦**では最大60発の弾幕をかいくぐり、外装を破壊してコアを狙います。**エンドレス**では敵の大群を相手に、アイテムを拾って強くなれます。
 
 ## 遊び方
 
