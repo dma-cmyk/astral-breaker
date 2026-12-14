@@ -1,4 +1,5 @@
-import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=redline2';
+import {pilotBackups} from './pilot-voices.js?v=starbreak1';
+import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=starbreak1';
 // ASTRAL BREAKER — original score and synthesized SFX. Local stereo mixes + live Web Audio fallback.
 const RATE=24000, TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), note=n=>440*2**((n-69)/12);
 const shapes={
@@ -257,6 +258,8 @@ export function createAudio(){
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext;
   const bank=new Map(), pcm=new Map(), last=new Map();
   let ctx,master,fx,bed,mode='off',muted=false,clock=null,track=null;
+  let chatterBed,chatterClip,chatterEpoch=0;
+  const chatterBank=new Map();
   let turbine,engineBus,thrust=0,burn=false,bookmark=null;
   let overBase=null,justLeft=null,pausedOD=null,resumeOD=null;
   const pending=new Map(),ready=new Map(),decoded=new Map();
@@ -344,12 +347,20 @@ export function createAudio(){
       track.next+=dt;
     }
   }
-  // Local, finished mixes and one fixed pilot transmission. No AudioContext
+  // Keep per-pilot decoded buffers distinct: switching on the title must
+  // never reuse an earlier pilot's voice, even if its request finishes late.
+  let radioKey='radio';
+  function setPilot(id){
+    radioKey=(id==='lyra'||id==='atlas')?'radio-'+id:'radio';
+    if(ctx)prepareMix(radioKey);
+  }
+  // Local, finished mixes and pre-rendered pilot transmissions. No AudioContext
   // or decoding before the first gesture. Full credits: voice-credits.txt.
   function fetchMix(name){
     if(!pending.has(name))pending.set(name,(async()=>{
       try{
-        const url=new URL(name==='radio'?'./music/pilot-redline.mp3?v=redline2':'./music/wings-'+name+'.mp3',import.meta.url);
+        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=starbreak1':'./music/wings-'+name+'.mp3';
+        const url=new URL(source,import.meta.url);
         const response=await fetch(url);
         if(!response.ok)return null;
         return await response.arrayBuffer();
@@ -367,13 +378,60 @@ export function createAudio(){
           const p=ctx.decodeAudioData(bytes,resolve,reject);
           if(p&&p.then)p.then(resolve,reject);
         });
-        const cue=name==='radio'?{seconds:VOICE_SECONDS}:wings[name];
+        const cue=name.startsWith('radio')?{seconds:VOICE_SECONDS}:wings[name];
         if(!buffer||buffer.duration<cue.seconds+(cue.loop&&!cue.reprise?.144:0)-.05)return null;
         decoded.set(name,buffer);
         return buffer;
       }catch{return null;}
     })());
     return ready.get(name);
+  }
+  function chatterFile(id,key){
+    const slug=id+'-'+key;
+    if(!/^(sora|lyra|atlas)-(launch|incoming|boss|hit|panic)$/.test(slug))return Promise.resolve(null);
+    if(!chatterBank.has(slug)){
+      chatterBank.set(slug,(async()=>{
+        try{
+          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=starbreak1',import.meta.url));
+          if(!response.ok||!ctx)return null;
+          return await ctx.decodeAudioData(await response.arrayBuffer());
+        }catch{return null;}
+      })());
+    }
+    return chatterBank.get(slug);
+  }
+  function warmChatter(id,keys){
+    if(ctx)for(const key of keys)chatterFile(id,key);
+  }
+  function stopChatter(){
+    chatterEpoch++;
+    if(chatterClip){
+      try{chatterClip.stop(ctx.currentTime+.012);}catch{}
+      chatterClip=null;
+    }
+    if(chatterBed){
+      const t=ctx.currentTime;
+      chatterBed.gain.cancelScheduledValues(t);
+      chatterBed.gain.setTargetAtTime(1,t,.042);
+    }
+  }
+  function playChatter(id,key){
+    stopChatter();
+    if(!ctx||muted||ctx.state!=='running'||mode==='off')return;
+    const epoch=chatterEpoch,requested=ctx.currentTime;
+    chatterFile(id,key).then(buffer=>{
+      if(!buffer||muted||epoch!==chatterEpoch||ctx.state!=='running'||ctx.currentTime-requested>.48)return;
+      const at=ctx.currentTime,clip=ctx.createBufferSource(),gain=volume(master,1.12);
+      chatterClip=clip;clip.buffer=buffer;clip.connect(gain);
+      const calm=key==='launch'||key==='incoming'||key==='boss';
+      chatterBed.gain.setTargetAtTime(calm?.61:.48,at,.036);
+      chatterBed.gain.setTargetAtTime(1,at+buffer.duration-.035,.067);
+      clip.onended=()=>{
+        if(clip===chatterClip)chatterClip=null;
+        clip.disconnect();gain.disconnect();
+      };
+      clip.start(at+.01);
+    });
   }
   function clearClock(){
     if(clock!==null){clearInterval(clock);clock=null;}
@@ -423,7 +481,7 @@ export function createAudio(){
       track=null;
     }
     if(!ctx||mode==='off')return;
-    const cue=wings[mode],dt=15/cue.bpm,bus=volume(bed,0);
+    const cue=wings[mode],dt=15/cue.bpm,bus=volume(chatterBed,0);
     const elapsed=resume&&bookmark?.name===mode?bookmark.elapsed:0;
     bookmark=null;
     const tick=Math.ceil(elapsed/dt),origin=ctx.currentTime+(elapsed?.012:.021)-elapsed;
@@ -453,7 +511,7 @@ export function createAudio(){
     // waves. Result cues are short, and remain available on early defeat.
     if(mode==='title')prepareMix('mission');
     if(mode==='mission'||mode==='boss'){
-      prepareMix('radio');
+      prepareMix(radioKey);
       prepareMix('overdrive');
     }
     if(mode==='mission'){
@@ -486,22 +544,23 @@ export function createAudio(){
     }
   }
   function pilot(offset=0){
+    stopChatter();
     if(!track||!overBase||track.radioAt!=null)return;
-    let buffer=decoded.get('radio');
+    let buffer=decoded.get(radioKey);
     // On a cold or blocked connection, unpack a compact mono safety copy
     // of the very same line. Never call a TTS service or a device voice.
     if(!buffer){
-      if(!bank.has('radio')){
-        const packed=atob(pilotBackup);
+      if(!bank.has(radioKey)){
+        const packed=atob(pilotBackups[radioKey.slice(6)]||pilotBackup);
         const b=ctx.createBuffer(1,packed.length,12000),data=b.getChannelData(0);
         for(let i=0;i<data.length;i++){
           const u=packed.charCodeAt(i)^255;
           const magnitude=(((u&15)*8+132)<<((u>>4)&7))-132;
           data[i]=(u&128?-magnitude:magnitude)/32768;
         }
-        bank.set('radio',b);
+        bank.set(radioKey,b);
       }
-      buffer=bank.get('radio');
+      buffer=bank.get(radioKey);
     }
     if(offset>=buffer.duration-.035)return;
     const now=ctx.currentTime,when=Math.max(now+.008,track.origin);
@@ -561,6 +620,7 @@ export function createAudio(){
         master=volume(comp,muted?0:1);
         fx=volume(master,1);
         bed=volume(master,.71);
+        chatterBed=volume(bed,1);
         changeTrack();
         if(thrust||burn){
           const v=thrust,on=burn;thrust=0;burn=false;engine(v,on);
@@ -571,6 +631,7 @@ export function createAudio(){
   }
   function mute(value=!muted){
     muted=!!value;
+    if(muted)stopChatter();
     if(ctx)master.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.015);
     if(!muted)scheduler();
     return muted;
@@ -589,6 +650,7 @@ export function createAudio(){
     if(mode===next)return;
     const now=ctx?.currentTime||0;
     if(next==='off'){
+      stopChatter();
       pausedOD=justLeft&&now-justLeft.at<.14?justLeft:null;
     }else{
       resumeOD=resume&&pausedOD?{...pausedOD,at:now}:null;
@@ -617,7 +679,7 @@ export function createAudio(){
       fx=volume(master,1);
     }
   }
-  return {unlock,mute,music,play,engine,stop,overdrive};
+  return {unlock,mute,music,play,engine,stop,overdrive,warmChatter,playChatter,stopChatter,setPilot};
 }
 
 

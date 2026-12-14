@@ -110,11 +110,11 @@ function collect(g,s,d,audio){
       s.magnet=min(5,s.magnet+3);
       note(s,'全回収  '+s.magnet.toFixed(1)+'s',2);
     }else if(kind===4){
-      s.fan=min(12,s.fan+8);s.fanQueued=true;
+      s.fan=min(12,s.fan+8);s.fanQueued=true;g.starbreak.armed|=1;
       note(s,'スターシャワー',4);
       audio.play('ready',{gain:.76,pitch:4});
     }else if(kind===5){
-      s.nova=3;s.novaTick=.035;
+      s.nova=3;s.novaTick=.035;g.starbreak.armed|=2;
       note(s,'ノヴァリング',5);
       audio.play('ready',{gain:.76,pitch:-1});
     }else{

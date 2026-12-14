@@ -1,8 +1,9 @@
 import {V,clamp,lerp} from './airframe.js';
 import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js';
-import {forms,guns} from './battle.js?v=redline2';
-import {drawHorde} from './horde.js?v=redline2';
-import {cutting,ignited,limitMeter,cutIn} from './overdrive.js?v=redline2';
+import {forms,guns} from './battle.js?v=starbreak1';
+import {drawHorde} from './horde.js?v=starbreak1';
+import {drawStarbreak,starbreakHud} from './starbreak.js?v=starbreak1';
+import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=starbreak1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){
@@ -260,6 +261,7 @@ function effects(g){
     sky.restore();
   }
   for(const m of g.missiles)trail(m);
+  drawStarbreak(g);
   for(const s of g.shots){
     const k=s.age/s.max,beam=s.beam;
     const p=project(beam?s.src:s.src.clone().lerp(s.dest,clamp(k*1.41-.42))),q=project(beam?s.dest:s.src.clone().lerp(s.dest,clamp(k*1.41+.27)));
@@ -463,7 +465,7 @@ export function paint(g){
     if(a.tag)label(a.tag,p.x,p.y-(1.18-a.life)*67*U+18*U,13,cyan,'center',true);
     h.globalAlpha=1;
   }
-  titleHud(g);lower(g);limitMeter(g);
+  titleHud(g);lower(g);limitMeter(g);starbreakHud(g,limitRect());
   if(g.banner&&!g.dead&&!g.clear&&!cutting(g)){
     const b=g.banner,y=H*(narrow?.235:.176),u=U;
     h.globalAlpha=clamp(min(b.life*2.4,(b.max-b.life)*5));

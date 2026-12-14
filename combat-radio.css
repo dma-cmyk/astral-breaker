@@ -1,0 +1,23 @@
+#combatRadio{
+  --radio-accent:#65defb;
+  position:absolute;z-index:12;left:50%;bottom:max(74px,13vh);
+  transform:translateX(-50%);width:max-content;max-width:min(66vw,37rem);
+  padding:.49em .97em .52em;box-sizing:border-box;border-left:3px solid var(--radio-accent);
+  background:linear-gradient(115deg,#071a35f7,#0b1933e8);
+  box-shadow:0 0 0 1px #7eade44a,0 .24rem 1rem #061124a0;color:#f6fbff;
+  text-align:left;pointer-events:none;font:700 clamp(13px,1.55vw,18px)/1.27 Arial,"Yu Gothic",Meiryo,sans-serif;
+}
+#combatRadio b{display:block;margin-bottom:.16em;color:var(--radio-accent);font:700 .69em/1.18 Chakra,Arial,"Yu Gothic",sans-serif;letter-spacing:.11em}
+#combatRadio b::before{content:"COMMS / ";color:#b4cdf3}
+#combatRadio span{display:block;overflow-wrap:break-word}
+#combatRadio[data-kind=panic]{border-left-color:#ff926d}
+#combatRadio[data-kind=hit]{border-left-color:#ffba80}
+#combatRadio[hidden]{display:none}
+@media(max-width:600px) and (orientation:portrait){
+  #combatRadio{bottom:max(128px,23vh);max-width:80vw;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #combatRadio{bottom:15vh;max-width:53vw;padding:.35em .68em;font-size:12px}
+  #combatRadio b{display:inline;margin-right:.49em}
+  #combatRadio span{display:inline}
+}

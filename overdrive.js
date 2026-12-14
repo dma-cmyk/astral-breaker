@@ -2,13 +2,12 @@
 // HUD elements. There are no UI timers that can keep running while paused.
 import {clamp} from './airframe.js';
 import {W,H,narrow,unit as U,canTouch,hud as h,reducedMotion as motion} from './view.js';
-import {LIMIT_SECONDS} from './battle.js?v=redline2';
+import {LIMIT_SECONDS} from './battle.js?v=starbreak1';
 const {min,max,round}=Math;
-const pilot=new Image();
-pilot.src='./overdrive-pilot.webp';
+import {findPilot} from './pilot-roster.js?v=starbreak1';
 const font='px Chakra,Arial,"Yu Gothic",sans-serif';
 const gold='#ffde75',ink='#1c1730',white='#fff';
-import {RELEASE_AT,CUT_SECONDS as CUT} from './overdrive-cue.js?v=redline2';
+import {RELEASE_AT,CUT_SECONDS as CUT} from './overdrive-cue.js?v=starbreak1';
 export const cutting=g=>g.limit>LIMIT_SECONDS-CUT;
 export const ignited=g=>g.limit>0&&LIMIT_SECONDS-g.limit>=RELEASE_AT;
 export function limitRect(){
@@ -116,7 +115,8 @@ export function cutIn(g){
   // Hide the open mouth until the line breaks, then reveal the full expression.
   const composure=motion.matches?0:.44*full*(1-clamp((age-RELEASE_AT)/.12));
   const ix=faceX-iw*.58,iy=cy+tilt*(1-2*faceX/W)-ih*.446+composure;
-  if(pilot.naturalWidth){
+  const profile=findPilot(g.pilotId),pilot=document.getElementById('portrait-'+profile.id);
+  if(pilot?.naturalWidth){
     h.drawImage(pilot,ix,iy,iw,ih);
     h.fillStyle=grad(ix,ix+iw,[[0,'#06132e'],[.24,'#06132e00'],[.936,'#06132e00'],[1,'#06132e']]);
     h.fillRect(ix-1,iy,iw+2,ih);
@@ -145,7 +145,7 @@ export function cutIn(g){
   h.translate(tx,ty);h.transform(1,-tilt*2/W,-.128,1,0,0);
   h.fillStyle=gold;
   for(let j=0;j<3;j++)h.fillRect(.05*size+j*.217*size,-.964*size,.135*size,.268*size);
-  text('AX-17    /    OVERDRIVE',.805*size,-.817*size,.362*size,gold);
+  text(profile.call+'    /    OVERDRIVE',.805*size,-.817*size,.362*size,profile.accent);
   h.font='900 '+round(size)+font;h.textAlign='left';h.textBaseline='middle';
   h.lineJoin='round';h.lineWidth=size*.08;h.strokeStyle='#00102f';
   const title=ignition?'リミッター解除！':'リミッター……';

@@ -1,8 +1,11 @@
+import {createCombatRadio} from './combat-radio.js?v=starbreak1';
+import {pilots,findPilot} from './pilot-roster.js?v=starbreak1';
 import {clamp,LIVERIES} from './airframe.js';
 import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=redline2';
-import {paint} from './overlay.js?v=redline2';
-import {limitRect} from './overdrive.js?v=redline2';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=starbreak1';
+import {paint} from './overlay.js?v=starbreak1';
+import {limitRect} from './overdrive.js?v=starbreak1';
+const radio=createCombatRadio(audio,document.getElementById('combatRadio'));
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one
 // geometry. Do not block an ordinary dodge or fire click while charging.
@@ -13,7 +16,7 @@ function placeLimiter(){
 }
 placeLimiter();addEventListener('resize',placeLimiter);
 $('telemetry').hidden=!qa;
-let store={mission:0,score:0,endless:0,rank:'ROOKIE',victories:0,paint:0,mod:0,mute:false,easy:true};
+let store={pilotId:'sora',mission:0,score:0,endless:0,rank:'ROOKIE',victories:0,paint:0,mod:0,mute:false,easy:true};
 try{Object.assign(store,JSON.parse(localStorage.getItem('astral.flight.v1')||'{}'));}catch{}
 g.easy=store.easy!==false;g.device=canTouch?'touch':'keys';
 const save=()=>{try{localStorage.setItem('astral.flight.v1',JSON.stringify(store));}catch{}};
@@ -21,6 +24,27 @@ const digits=x=>String(x).padStart(7,'0');
 let lastForm=-1,drag=null,menuIndex=0;
 const modes=Array.from(document.querySelectorAll('.mode')),forms=document.querySelectorAll('[data-form]');
 const unlock=()=>audio.unlock();
+// The roster is independent of paint and equipment: all pilots are available
+// in every mode. Reuse each loaded portrait for its in-flight cut-in.
+const pilotButtons=pilots.map(p=>{
+  const b=document.createElement('button');
+  b.type='button';b.dataset.pilot=p.id;
+  b.setAttribute('aria-label',p.name+' / '+p.call);
+  b.style.setProperty('--accent',p.accent);
+  const img=new Image();img.src=p.image;img.alt='';img.id='portrait-'+p.id;img.draggable=false;
+  const label=document.createElement('span');label.textContent=p.name;
+  const call=document.createElement('small');call.textContent=p.call;
+  b.append(img,label,call);$('pilots').append(b);
+  return b;
+});
+function selectPilot(id,persist=true){
+  const p=findPilot(id);
+  store.pilotId=g.pilotId=p.id;
+  for(const b of pilotButtons)b.setAttribute('aria-pressed',String(b.dataset.pilot===p.id));
+  audio.setPilot(p.id);
+  if(persist)save();
+}
+selectPilot(store.pilotId,false);
 const ops=(items)=>'<div class="actions">'+items.map(([key,s],i)=>'<button data-do="'+key+'" class="'+(!i?'hot':'')+'">'+s+'</button>').join('')+'</div>';
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
 const title=(a,b)=>'<div class="kicker">'+a+'</div><h2>'+b+'</h2>';
@@ -45,7 +69,7 @@ function sync(){
 function show(d,html){g.dialog=d;pane.innerHTML=html;clearInput();sync();}
 function mute(){store.mute=!store.mute;save();sync();if(g.dialog==='pause')pause(true);}
 function start(mode){
-  unlock();launch(mode);menuIndex=0;sync();
+  unlock();launch(mode);radio.start(g);menuIndex=0;sync();
 }
 function back(){home();sync();}
 function resume(){
@@ -132,6 +156,12 @@ function direct(code){
   if(code==='KeyF')changeForm((g.form+1)%3);
   if(/^Digit[123]$/.test(code))changeForm(Number(code.slice(-1))-1);
   if(g.menu){
+    if(code==='ArrowLeft'||code==='ArrowRight'){
+      const i=pilots.findIndex(p=>p.id===g.pilotId);
+      selectPilot(pilots[(i+(code==='ArrowLeft'?-1:1)+pilots.length)%pilots.length].id);
+      if(document.activeElement?.dataset?.pilot)document.activeElement.blur();
+      audio.play('ui');
+    }
     if(code==='ArrowUp'||code==='ArrowDown'){menuIndex=(menuIndex+(code==='ArrowUp'?-1:1)+modes.length)%modes.length;modes.forEach((a,i)=>a.classList.toggle('pad',i===menuIndex));audio.play('ui');}
     return;
   }
@@ -150,6 +180,7 @@ document.addEventListener('click',async e=>{
   if(b===limitButton){unlock();overdrive();return;}
   soundGesture();if(!b.dataset.action)audio.play('select',{gain:.61});
   const d=b.dataset;
+  if(d.pilot&&g.menu&&!g.dialog){selectPilot(d.pilot);b.blur();return;}
   if(d.mode)start(d.mode);
   if(d.form!=null&&!g.dialog)changeForm(+d.form);
   if(d.do)command(d.do);
@@ -166,7 +197,7 @@ document.addEventListener('click',async e=>{
       catch{$('notice').textContent='全画面はブラウザの F11 でも切り替えられます';$('notice').hidden=false;setTimeout(()=>$('notice').hidden=true,2900);}
   }
 });
-for(const b of document.querySelectorAll('#modes button,.switches button'))b.addEventListener('pointerenter',()=>audio.play('ui',{gain:.52}));
+for(const b of document.querySelectorAll('#modes button,.switches button,#pilots button'))b.addEventListener('pointerenter',()=>audio.play('ui',{gain:.52}));
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   g.device='keys';
@@ -247,6 +278,7 @@ function frame(now){
     fps=1000*frames/(now-fpsTime);frames=0;fpsTime=now;
     if(!g.menu&&!g.dialog)adapt(fps);
   }
+  radio.step(g);
   const beforeScene=qa?performance.now():0;
   render(g);
   const beforeHud=qa?performance.now():0;

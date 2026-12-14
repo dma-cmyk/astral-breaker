@@ -1,8 +1,9 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
 import {V,clamp,lerp,ease} from './airframe.js';
 import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js';
-import {createAudio} from './audio.js?v=redline2';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=redline2';
+import {createAudio} from './audio.js?v=starbreak1';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=starbreak1';
+import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=starbreak1';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
@@ -25,16 +26,16 @@ function charge(n){
 }
 export function overdrive(){
   if(g.menu||g.dialog||g.dead||g.clear||g.result||g.limit||g.od<100)return false;
-  g.limit=LIMIT_SECONDS;g.od=g.odReady=0;g.limitUses++;
+  g.limit=LIMIT_SECONDS;g.od=g.odReady=0;g.limitUses++;beginStarbreak(g);
   g.salvoCD*=.58;g.slashCD*=.64;g.energy=min(100,g.energy+25);
   audio.overdrive?.(true);audio.play('overdriveVoice');
   return true;
 }
 function limitOff(){
-  g.limit=0;audio.overdrive?.(false);
+  g.limit=0;endStarbreak(g);audio.overdrive?.(false);
 }
 function cleanup(){
-  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;
+  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;
   for(const e of g.actors)dropDrone(e);carrier.root.visible=false;
 }
 export function home(){
@@ -43,7 +44,7 @@ export function home(){
 }
 export function launch(mode){
   clearInput();cleanup();Object.assign(g,{
-    menu:false,dialog:'',mode,time:0,dist:0,wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
+    menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
     hp:100,energy:100,score:0,kills:0,combo:0,comboT:0,maxCombo:0,chain:1,
     hit:0,shake:0,invuln:1.85,flash:0,stun:0,dead:0,clear:0,result:null,formsUsed:0,transformT:0,shifts:0,
     p:V(),vx:0,vy:0,boost:0,boosting:false,exhausted:false,roll:0,rollCD:0,sign:1,slash:0,slashCD:0,slashVec:V(),
@@ -517,6 +518,7 @@ export function tick(dt){
   if(g.boss)updateBoss(dt);else for(const e of g.actors)updateDrone(e,dt);
   prepare(g);lockOn(dt);attack(dt);
   hordePower(g,dt,audio,damage);
+  stepStarbreak(g,dt,LIMIT_SECONDS-g.limit,audio,damage);
   if((g.glide||g.limit)&&g.time>=(g.nextEdge||0)){
     g.trails.push({t:g.time,edge:ship.wingtips.map(w=>w.getWorldPosition(V()))});
     g.nextEdge=g.time+.013;

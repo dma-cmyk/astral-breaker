@@ -1,12 +1,27 @@
 ASTRAL BREAKER — 音声クレジット / Voice credits
 
-ゲームのパイロット音声「リミッター……解除！」
-音声合成：AI声優-金苗（AivisSpeech Engine 1.3.1）
+ゲーム内のパイロット音声 / In-game pilot voices
+「リミッター……解除！」、出撃、ミサイル接近、要塞出現、被弾、ピンチ時の台詞
+音声合成：AivisSpeech Engine 1.3.1
+
+ソラ / SORA
+音声合成：AI声優-金苗
 音声提供：琴香（AI声優-金苗ITAコーパス）
 音声利用規約 / Voice usage terms: https://aiseiyou.com/
 モデル情報 / Model: https://hub.aivis-project.com/aivm-models/1a322ad9-6b7e-4a6d-8d0b-c4cd264538dc?owner=aiseiyu
+
+ライラ / LYRA
+音声合成：コハク（AivisSpeech）
+モデル情報 / Model: https://hub.aivis-project.com/aivm-models/22e8ed77-94fe-4ef2-871f-a86f94e9a579?owner=ozchat
+
+アトラス / ATLAS
+音声合成：AI声優-銀芽
+音声提供：バッハ a.k.a Mao（AI声優-銀芽ITAコーパス）
+音声利用規約 / Voice usage terms: https://aiseiyou.com/
+モデル情報 / Model: https://hub.aivis-project.com/aivm-models/052bb693-112b-45be-b498-8e05aa9d6e5e?owner=aiseiyu
+
 このゲームには合成・編集済みの台詞のみを収録しています。モデル本体は含みません。
-The game ships only the rendered, edited line—not the speech model.
+The game ships only the rendered, edited lines, not the speech models.
 
 旧ボイス（公開済みの戦闘PVおよび music/pilot-radio.mp3） / Legacy voice
 音声合成：Open JTalk / HTS Voice “Mei” version 1.4
