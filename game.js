@@ -1,8 +1,8 @@
 import {clamp,LIVERIES} from './airframe.js';
 import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=starnova1';
-import {paint} from './overlay.js?v=starnova1';
-import {limitRect} from './overdrive.js?v=starnova1';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=redline2';
+import {paint} from './overlay.js?v=redline2';
+import {limitRect} from './overdrive.js?v=redline2';
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one
 // geometry. Do not block an ordinary dodge or fire click while charging.

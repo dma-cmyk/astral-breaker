@@ -1,8 +1,8 @@
 import {V,clamp,lerp} from './airframe.js';
 import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js';
-import {forms,guns} from './battle.js?v=starnova1';
-import {drawHorde} from './horde.js?v=starnova1';
-import {cutting,limitMeter,cutIn} from './overdrive.js?v=starnova1';
+import {forms,guns} from './battle.js?v=redline2';
+import {drawHorde} from './horde.js?v=redline2';
+import {cutting,ignited,limitMeter,cutIn} from './overdrive.js?v=redline2';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){
@@ -23,20 +23,20 @@ function line(ctx,x,y,u,v,color,w=1){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.b
 function plume(o,depth,g){
   const p=project(o.getWorldPosition(V())),q=project(o.localToWorld(V(0,0,depth)));
   if(p.d<.3||q.d<.15)return;
-  const r=p.s*((g.limit?.415:.31)+.049*sin(g.time*62)),col=g.limit?'#ffb638':ship.scheme.glow;
+  const r=p.s*((ignited(g)?.415:.31)+.049*sin(g.time*62)),col=ignited(g)?'#ffb638':ship.scheme.glow;
   
   const a=Math.atan2(q.y-p.y,q.x-p.x),len=Math.hypot(q.x-p.x,q.y-p.y);
   c.save();c.translate(p.x,p.y);c.rotate(a);
   if(g.menu)c.globalAlpha=.65;
   const color=c.createLinearGradient(0,0,max(1,len),0);
-  color.addColorStop(0,'#fcffff');color.addColorStop(.18,g.limit?'#fff5b0':'#b0fdff');color.addColorStop(.55,col+'8d');color.addColorStop(1,col+'00');
+  color.addColorStop(0,'#fcffff');color.addColorStop(.18,ignited(g)?'#fff5b0':'#b0fdff');color.addColorStop(.55,col+'8d');color.addColorStop(1,col+'00');
   c.fillStyle=color;c.beginPath();c.moveTo(0,-r);c.lineTo(len,-r*.2);c.lineTo(len,r*.2);c.lineTo(0,r);c.closePath();c.fill();
   c.restore();
-  glow(p.x,p.y,r*4.9,col,g.menu?.55:.89);glow(p.x,p.y,r*5.5,g.limit?gold:'#9cfaff',.7,.093);if(!g.menu)disc(c,p.x,p.y,max(1,r*.58),'#fcffff');
+  glow(p.x,p.y,r*4.9,col,g.menu?.55:.89);glow(p.x,p.y,r*5.5,ignited(g)?gold:'#9cfaff',.7,.093);if(!g.menu)disc(c,p.x,p.y,max(1,r*.58),'#fcffff');
 }
 function engines(g){
   if(g.dead)return;
-  const depth=g.menu?6:2.85+g.boost*3+g.surge*3.8+(g.limit?2.28:0);
+  const depth=g.menu?6:2.85+g.boost*3+g.surge*3.8+(ignited(g)?2.28:0);
   for(let a of ship.nozzles)plume(a,depth,g);
   if(!g.menu&&g.morph>.4)for(const a of ship.vents)plume(a,depth*.94,g);
   if(g.menu)return;
@@ -66,14 +66,14 @@ function wingWake(g){
       const age=(g.time-q.t)/.41,a=q.edge[side];
       return {...project({x:a.x,y:a.y,z:a.z+age*6.9}),age};
     });
-    const tint=g.limit?'#ff9529':side===0?'#00cfff':'#4d85ff';
+    const tint=ignited(g)?'#ff9529':side===0?'#00cfff':'#4d85ff';
     for(let band=0;band<4;band++){
       const start=Math.floor((pts.length-1)*band/4),end=Math.floor((pts.length-1)*(band+1)/4);
       if(end===start)continue;
       const p=pts[start],fade=clamp(1-(p.age+pts[end].age)*.5);
       c.beginPath();c.moveTo(p.x,p.y);
       for(let i=start+1;i<=end;i++)c.lineTo(pts[i].x,pts[i].y);
-      for(const [color,width,alpha] of [[tint,14,.38],[g.limit?gold:'#72f4ff',5,.87],[white,2,1]]){
+      for(const [color,width,alpha] of [[tint,14,.38],[ignited(g)?gold:'#72f4ff',5,.87],[white,2,1]]){
         c.globalAlpha=fade*alpha;c.strokeStyle=color;c.lineWidth=(.35+.65*fade)*width*U;c.stroke();
       }
     }
@@ -265,8 +265,8 @@ function effects(g){
     const p=project(beam?s.src:s.src.clone().lerp(s.dest,clamp(k*1.41-.42))),q=project(beam?s.dest:s.src.clone().lerp(s.dest,clamp(k*1.41+.27)));
     if(p.d<.4||q.d<.4)continue;
     const w=(beam?10.4:4.1)*U*(1-k*.72);
-    const color=g.limit?gold:cyan;
-    line(c,p.x,p.y,q.x,q.y,g.limit?'#f69923cc':beam?'#0394ffbd':'#00c0ff90',w*2);line(c,p.x,p.y,q.x,q.y,color,w);line(c,p.x,p.y,q.x,q.y,'#fff',w*.48);
+    const color=ignited(g)?gold:cyan;
+    line(c,p.x,p.y,q.x,q.y,ignited(g)?'#f69923cc':beam?'#0394ffbd':'#00c0ff90',w*2);line(c,p.x,p.y,q.x,q.y,color,w);line(c,p.x,p.y,q.x,q.y,'#fff',w*.48);
     glow(p.x,p.y,w*5.87,color,.93);glow(q.x,q.y,w*4.3,white,.74);
   }
   for(const o of g.orbs){

@@ -10,7 +10,7 @@
 
 [![実プレイ：リミッター解除のカットインと、金色の軌跡を描く機体](media/overdrive.gif)](https://dma-cmyk.github.io/astral-breaker/media/overdrive-pv.mp4)
 
-戦闘機・ホバー・人型を切り替えながら空中戦。**R**で解除すると、パイロットのボイスと専用曲が流れ、10秒間パワーアップします。
+戦闘機・ホバー・人型を切り替えながら空中戦。**R**で解除すると、パイロットが息をのみ、音楽が一拍引きます。「解除！」と同時にカットインと専用曲が盛り上がり、10秒間パワーアップします。操作は止まりません。
 
 ![空中要塞エレボスの60発一斉射。赤と金の軌跡が雲海で交差する](media/fortress.webp)
 
@@ -41,5 +41,5 @@
 
 ## 音声・素材クレジット
 
-- パイロットの「リミッター解除！」：Open JTalk / HTS Voice “Mei” 1.4（CC BY 3.0）。[出典・加工内容・ライセンス](voice-credits.txt)
+- ゲームのパイロット音声：AI声優-金苗（AivisSpeech）。戦闘PVは旧ボイスを使用。[出典・加工内容・ライセンス](voice-credits.txt)
 - [Three.js](THREE-LICENSE.txt)（MIT） / [Chakra Petch](CHAKRA-OFL.txt)（SIL OFL 1.1）

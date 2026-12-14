@@ -2,14 +2,15 @@
 // HUD elements. There are no UI timers that can keep running while paused.
 import {clamp} from './airframe.js';
 import {W,H,narrow,unit as U,canTouch,hud as h,reducedMotion as motion} from './view.js';
-import {LIMIT_SECONDS} from './battle.js?v=starnova1';
+import {LIMIT_SECONDS} from './battle.js?v=redline2';
 const {min,max,round}=Math;
 const pilot=new Image();
 pilot.src='./overdrive-pilot.webp';
 const font='px Chakra,Arial,"Yu Gothic",sans-serif';
 const gold='#ffde75',ink='#1c1730',white='#fff';
-const CUT=1.875;
+import {RELEASE_AT,CUT_SECONDS as CUT} from './overdrive-cue.js?v=redline2';
 export const cutting=g=>g.limit>LIMIT_SECONDS-CUT;
+export const ignited=g=>g.limit>0&&LIMIT_SECONDS-g.limit>=RELEASE_AT;
 export function limitRect(){
   if(canTouch&&narrow){
     // Fourth slot on the transform row. See #touchForms in game.css.
@@ -90,6 +91,7 @@ export function limitMeter(g){
 export function cutIn(g){
   if(!cutting(g))return;
   const age=LIMIT_SECONDS-g.limit;
+  const ignition=age>=RELEASE_AT, pulse=ignition&&!motion.matches?Math.exp(-(age-RELEASE_AT)*9):0;
   const entry=clamp(age/.16),out=clamp((CUT-age)/.22);
   const slide=motion.matches?0:Math.pow(1-entry,3)-Math.pow(1-out,2);
   const tilt=min(.033*H,.047*W),top=narrow?13+(g.boss?146:77)*U:99*U;
@@ -104,14 +106,16 @@ export function cutIn(g){
   // Thin, hard-edged warm and cool streaks frame the diagonal opening.
   const band=(a,b,color)=>poly([0,left+a,W,right+a,W,right+b,0,left+b],color);
   band(-.055*full,d+.06*full,'#04132ee3');
-  band(-.042*full,-.013*full,grad(0,W,[[0,'#ff4a44'],[.4,gold],[.75,white],[1,'#ff8238']]));
+  band(-.042*full,-.013*full,ignition?grad(0,W,[[0,'#ff4a44'],[.4,gold],[.75,white],[1,'#ff8238']]):'#5777a5');
   band(d+.013*full,d+.041*full,grad(0,W,[[0,'#0daaff'],[.4,white],[.75,'#75faff'],[1,'#1b54c7']]));
   band(0,d,'#05132e');h.clip();
   // Scale by the vertical eye-to-mouth distance, not viewport width. This
   // keeps the pilot's expression intact on ultrawide and portrait screens.
   const z=full/326*(motion.matches?1:.98+age*.027),iw=1280*z,ih=854*z;
   const faceX=min(.811*W,max(.718*W,W-iw*.418))+.14*W*slide;
-  const ix=faceX-iw*.58,iy=cy+tilt*(1-2*faceX/W)-ih*.446;
+  // Hide the open mouth until the line breaks, then reveal the full expression.
+  const composure=motion.matches?0:.44*full*(1-clamp((age-RELEASE_AT)/.12));
+  const ix=faceX-iw*.58,iy=cy+tilt*(1-2*faceX/W)-ih*.446+composure;
   if(pilot.naturalWidth){
     h.drawImage(pilot,ix,iy,iw,ih);
     h.fillStyle=grad(ix,ix+iw,[[0,'#06132e'],[.24,'#06132e00'],[.936,'#06132e00'],[1,'#06132e']]);
@@ -119,6 +123,10 @@ export function cutIn(g){
   }
   h.fillStyle=grad(0,W,[[0,'#081535'],[.24,'#071533f5'],[.53,'#091d4869'],[.61,'#091d4800']]);
   h.fillRect(0,0,W,H);
+  if(pulse>.03){
+    const width=W*(1-pulse*.34);
+    band(d*.18,d*.92,grad(W-width,W,[[0,'#ffcf6500'],[1,'rgba(255,209,121,'+(pulse*.34)+')']]));
+  }
   const a=motion.matches?.48:(age*.86)%1;
   if(W/H>1.5){
     for(let i=0;i<3;i++){
@@ -140,9 +148,9 @@ export function cutIn(g){
   text('AX-17    /    OVERDRIVE',.805*size,-.817*size,.362*size,gold);
   h.font='900 '+round(size)+font;h.textAlign='left';h.textBaseline='middle';
   h.lineJoin='round';h.lineWidth=size*.08;h.strokeStyle='#00102f';
-  const title='リミッター解除！';
+  const title=ignition?'リミッター解除！':'リミッター……';
   h.strokeText(title,0,.194*size,8*size);
-  h.fillStyle='#dc532a';h.fillText(title,0,.236*size,8*size);
+  h.fillStyle=ignition?'#dc532a':'#34497d';h.fillText(title,0,.236*size,8*size);
   h.fillStyle=white;h.fillText(title,0,.18*size,8*size);
   h.fillStyle=grad(0,7.6*size,[[0,'#71faff'],[.41,'#b1f8ff'],[1,'#71faff00']]);
   h.fillRect(0,.814*size,7.6*size,.033*size);

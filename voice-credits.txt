@@ -1,18 +1,21 @@
 ASTRAL BREAKER — 音声クレジット / Voice credits
 
-「リミッター解除！」（パイロット）
+ゲームのパイロット音声「リミッター……解除！」
+音声合成：AI声優-金苗（AivisSpeech Engine 1.3.1）
+音声提供：琴香（AI声優-金苗ITAコーパス）
+音声利用規約 / Voice usage terms: https://aiseiyou.com/
+モデル情報 / Model: https://hub.aivis-project.com/aivm-models/1a322ad9-6b7e-4a6d-8d0b-c4cd264538dc?owner=aiseiyu
+このゲームには合成・編集済みの台詞のみを収録しています。モデル本体は含みません。
+The game ships only the rendered, edited line—not the speech model.
+
+旧ボイス（公開済みの戦闘PVおよび music/pilot-radio.mp3） / Legacy voice
 音声合成：Open JTalk / HTS Voice “Mei” version 1.4
-© 2009–2013 Nagoya Institute of Technology, Department of Computer Science
-MMDAgent Project Team
+© 2009–2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
 出典 / Source: https://mmdagent.wordpress.com/
-音色配布元 / Voice data: https://github.com/hecomi/node-openjtalk/tree/master/voice/mei
+音声データ / Voice data: https://github.com/hecomi/node-openjtalk/tree/master/voice/mei
+旧音声は速度・音高調整、無線通信風処理・編集・圧縮を行いました。
+The legacy clip was pitch- and timing-adjusted, radio-processed and encoded.
+License: CC BY 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
 
-この台詞には、上記の音声モデルを用いて合成した波形を使用しています。
-発話速度と音高を変更し、無線通信風の音響処理・編集・圧縮を行いました。
-This line was synthesized, adjusted in pitch and timing, radio processed and encoded.
-The synthesized line, including its compact fallback, is licensed under
-Creative Commons Attribution 3.0 Unported (CC BY 3.0).
-https://creativecommons.org/licenses/by/3.0/
-
-この表示は当該音声についてのものです。原著作者が本作品を推奨するものではありません。
-This attribution applies to the voice clip and implies no endorsement.
+クレジットは権利者による本作品の推奨を意味しません。
+These credits do not imply endorsement of the game.

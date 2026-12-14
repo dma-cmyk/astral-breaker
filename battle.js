@@ -1,8 +1,8 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
 import {V,clamp,lerp,ease} from './airframe.js';
 import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js';
-import {createAudio} from './audio.js';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=starnova1';
+import {createAudio} from './audio.js?v=redline2';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=redline2';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
