@@ -1,9 +1,10 @@
 import {V,clamp,lerp} from './airframe.js';
-import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js';
-import {forms,guns} from './battle.js?v=starbreak1';
-import {drawHorde} from './horde.js?v=starbreak1';
-import {drawStarbreak,starbreakHud} from './starbreak.js?v=starbreak1';
-import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=starbreak1';
+import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js?v=funnel1';
+import {forms,guns} from './battle.js?v=funnel1';
+import {drawFunnels,RADIUS} from './funnels.js?v=funnel1';
+import {drawHorde} from './horde.js?v=funnel1';
+import {drawStarbreak,starbreakHud} from './starbreak.js?v=funnel1';
+import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=funnel1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){
@@ -320,7 +321,14 @@ function gauge(x,y,w,d,t,color,steps=0){
 function marker(e,g){
   const p=e.proj;if(!p||!e.inView)return;
   const foc=g.focus===e,hot=e.locked>=1,isPart=e.kind!=='drone',s=isPart?(e.kind==='core'?3.9:2.55):2.21;
-  const r=clamp(p.s*s,16*U,isPart?74*U:50*U),x=p.x,y=p.y;
+  if(e.minion&&!hot&&!foc){
+    // Do not bury the larger craft in a wall of overlapping brackets.
+    const d=5*U,y=p.y-clamp(1.9*p.s,9*U,31*U);
+    h.beginPath();h.moveTo(p.x-d,y-d*.56);h.lineTo(p.x,y);h.lineTo(p.x+d,y-d*.56);
+    h.strokeStyle='#071f47d5';h.lineWidth=3.4*U;h.stroke();
+    h.strokeStyle='#fff';h.lineWidth=1.6*U;h.stroke();return;
+  }
+  const r=clamp(p.s*s*(e.minion?.77:1),(e.minion?11:16)*U,isPart?74*U:50*U),x=p.x,y=p.y;
   const color=foc?gold:hot?'#ff4b65':white;
   h.save();h.translate(x,y);
   for(let pass=0;pass<2;pass++){
@@ -430,13 +438,16 @@ function dodgeKey(g){
 function cue(g){
   if(g.dead||g.clear)return;
   const danger=g.danger,perfect=g.just>0,auto=g.easy;
-  const primed=g.odReady>0&&!g.limitUses&&!danger&&!perfect;
+  const surround=g.funnels.ring?.mark&&!g.funnels.ring.fired;
+  const escaped=surround&&g.funnels.ring.mark.distanceToSquared(g.p)>=RADIUS**2;
+  const primed=g.odReady>0&&!g.limitUses&&!danger&&!perfect&&!surround;
   const onboarding=g.wave===1&&!g.boss&&!g.dodges&&g.time<8;
-  if(!danger&&!perfect&&!primed&&(!onboarding||g.limit))return;
+  if(!surround&&!danger&&!perfect&&!primed&&(!onboarding||g.limit))return;
   let text;
   const key=dodgeKey(g);
   if(perfect)text='JUST BREAK   +500';
   else if(danger)text=canTouch?'回避！':key+'   回避！';
+  else if(surround)text=escaped?'包囲突破　赤い円に注意':'ファンネル包囲　赤い円の外へ';
   else if(primed)text=canTouch?'金色のゲージでリミッター解除':(g.device==='pad'?'LT':'R')+'   リミッター解除';
   else if(canTouch)text=auto?'自動攻撃　赤い合図で回避':'赤い合図で回避';
   else if(g.device==='pad')text=auto?'左スティックで移動　A で回避':'RT 連射　LB 一斉射　B 回避';
@@ -448,7 +459,7 @@ function cue(g){
   const d=(perfect||danger?37:32)*U;
   h.save();
   if(perfect)h.globalAlpha=clamp(g.just*4.5);
-  const fg=perfect||primed?gold:danger?white:cyan,bg=perfect||primed?'#232346e8':danger?'#d81e42e8':'#031b3cd9';
+  const fg=perfect||primed?gold:danger||surround?white:cyan,bg=perfect||primed?'#232346e8':danger?'#d81e42e8':surround&&!escaped?'#841338ed':'#031b3cd9';
   plate((W-w)/2,y-.5*d,w,d,bg,fg);
   label(text,W*.5,y+U,size,fg,'center',false,perfect);
   h.restore();
@@ -456,7 +467,7 @@ function cue(g){
 export function paint(g){
   effects(g);
   if(g.menu)return;
-  drawHorde(g);
+  drawHorde(g);drawFunnels(g);
   for(const e of g.actors)marker(e,g);
   if(!g.dead&&!g.clear)reticle(g);
   for(const a of g.points){

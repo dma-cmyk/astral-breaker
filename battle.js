@@ -1,9 +1,10 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
 import {V,clamp,lerp,ease} from './airframe.js';
-import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js';
-import {createAudio} from './audio.js?v=starbreak1';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=starbreak1';
-import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=starbreak1';
+import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=funnel1';
+import {createAudio} from './audio.js?v=funnel1';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=funnel1';
+import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=funnel1';
+import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=funnel1';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
@@ -35,7 +36,7 @@ function limitOff(){
   g.limit=0;endStarbreak(g);audio.overdrive?.(false);
 }
 function cleanup(){
-  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;
+  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;g.funnels=null;
   for(const e of g.actors)dropDrone(e);carrier.root.visible=false;
 }
 export function home(){
@@ -44,7 +45,7 @@ export function home(){
 }
 export function launch(mode){
   clearInput();cleanup();Object.assign(g,{
-    menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
+    menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),funnels:freshFunnels(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
     hp:100,energy:100,score:0,kills:0,combo:0,comboT:0,maxCombo:0,chain:1,
     hit:0,shake:0,invuln:1.85,flash:0,stun:0,dead:0,clear:0,result:null,formsUsed:0,transformT:0,shifts:0,
     p:V(),vx:0,vy:0,boost:0,boosting:false,exhausted:false,roll:0,rollCD:0,sign:1,slash:0,slashCD:0,slashVec:V(),
@@ -75,7 +76,7 @@ function axes(){
 }
 function redZone(){
   const beam=g.beam;
-  return (beam&&beam.t>-.2&&beam.t<.54&&abs(beam.value-(beam.vertical?g.p.x:g.p.y))<3.1)||
+  return ringThreat(g)||(beam&&beam.t>-.2&&beam.t<.54&&abs(beam.value-(beam.vertical?g.p.x:g.p.y))<3.1)||
     g.orbs.some(o=>!o.tested&&o.max-o.age<.56&&o.to.distanceToSquared(g.p)<(o.heavy?12:8.5));
 }
 export function roll(){
@@ -100,6 +101,7 @@ export function roll(){
   g.shake=.14;g.dodges++;input.pointer.t=0;
   audio.play(g.form===0?'roll':'dodge',{pan:sx});
   if(redZone()){
+    if(ringThreat(g))g.funnels.riposte=true;
     g.just=1.07;g.justs++;g.score+=500;g.flash=.091;g.reply=.17;
     charge(14);
     audio.play('combo',{pitch:4,gain:.83});
@@ -131,7 +133,7 @@ function newWave(){
       shift:TAU*i/count,spin:rand(0,6.28),next:rand(1.5,4),pass:rand(6.7,12.6),flying:0});
     e.model.scale.setScalar([1,1.14,1.39][type]);e.pos.set(e.x*2,e.y*2,-146);
   }
-  banner('WAVE 0'+(idx+1),['先行部隊を迎撃せよ','第二陣、急速接近','重装機を排除せよ','護衛隊を突破せよ'][idx]);
+  banner('WAVE 0'+(idx+1),['ファンネル展開　｜　先行部隊を迎撃せよ','第二陣、急速接近','重装機を排除せよ','護衛隊を突破せよ'][idx]);
 }
 function activateBoss(){
   g.phase='boss';g.waveT=0;g.transition=0;g.hp=min(100,g.hp+20);g.energy=100;
@@ -139,7 +141,7 @@ function activateBoss(){
   const c=carrier;c.root.visible=true;c.root.position.set(0,3,-260);
   c.root.rotation.set(0,0,0);c.core.visible=true;c.core.children[0].material.uniforms.flash.value=0;
   const hp=Math.round(368*(1+g.cycle*.25)),coreHP=Math.round(1220*(1+g.cycle*.25));
-  g.boss={parts:c.hardpoints.map(m=>target('part',m,hp)),coreHP,core:null,maxHP:4*hp+coreHP,beamT:4.8,death:0};
+  g.boss={parts:c.hardpoints.map(m=>target('part',m,hp)),coreHP,core:null,maxHP:4*hp+coreHP,beamT:6.1,orbitT:1.38,death:0};
   audio.music('boss');audio.play('boss');banner('WARNING','空中要塞「エレボス」接近　｜　耐久 +20','#ff6474',2.65);
 }
 function updateBoss(dt){
@@ -160,8 +162,9 @@ function updateBoss(dt){
     g.beam=null;b.beamT=3.39;g.weaveT=0;g.fireClock=.22;
     banner('CORE EXPOSED','コアに火力を集中せよ','#ffde75',1.6);audio.play('warning');
   }
+  bossFunnels(g,dt,audio,hurt);
   b.beamT-=dt;
-  if(b.beamT<0&&!g.beam){
+  if(b.beamT<0&&!g.beam&&!g.funnels.ring){
     const vertical=(Math.floor(t*.24)%2===1);
     g.beam={vertical,value:vertical?g.p.x:g.p.y,t:1.38};
     b.beamT=b.core?4.15:5.51;audio.play('warning');
@@ -274,7 +277,7 @@ function attack(dt){
   if(g.waveT<1||g.dead||g.clear)return;
   const boss=g.boss;
   g.fireClock-=dt;g.weaveT-=dt;
-  if(g.fireClock>0)return;
+  if(g.fireClock>0||(g.funnels.ring&&!g.funnels.ring.fired))return;
   const choices=g.actors.filter(e=>e.ready&&e.alive&&e.proj?.d>16&&e.proj.x>0&&e.proj.x<W);
   if(!choices.length)return;
   if(g.weaveT<=0&&!g.raid){
@@ -323,7 +326,7 @@ function damage(e,power,kind){
   g.kills++;dropLoot(g,e);charge(e.minion?1.75:7);
   g.combo++;g.comboT=3.63;g.maxCombo=max(g.maxCombo,g.combo);g.formsUsed|=1<<g.form;
   g.chain=min(5,1+.25*Math.floor(g.combo/2));
-  const bonus=(kind==='blade'?1.4:1)*comboBoost;
+  const bonus=(kind==='blade'?1.4:1)*comboBoost*(e.minion&&g.mode!=='endless'?.32:1);
   const value=Math.round((boss?e.kind==='core'?12000:2300:[380,590,950][e.type])*g.chain*bonus/10)*10;
   g.score+=value;
   g.points.push({p:e.pos.clone(),value,life:1.05,tag:g.transformT>0?'SHIFT':kind==='blade'?'SLASH':boss?'BREAK':''});
@@ -332,7 +335,7 @@ function damage(e,power,kind){
   g.shake=max(g.shake,boss?.44:.18);audio.play(boss?'break':'kill',{pan:clamp(e.pos.x/27,-1,1)});
   if(boss)g.stun=.048;
   if(e.kind==='core'){
-    limitOff();g.clear=.001;g.boss.death=.001;g.orbs=[];g.raid=null;g.beam=null;g.flash=.35;g.shake=.88;g.stun=.16;
+    limitOff();g.clear=.001;g.funnels.ring=null;g.boss.death=.001;g.orbs=[];g.raid=null;g.beam=null;g.flash=.35;g.shake=.88;g.stun=.16;
     audio.play('explosion',{pitch:-8});
   }
 }
@@ -519,6 +522,7 @@ export function tick(dt){
   prepare(g);lockOn(dt);attack(dt);
   hordePower(g,dt,audio,damage);
   stepStarbreak(g,dt,LIMIT_SECONDS-g.limit,audio,damage);
+  if(!g.clear&&!g.dead)stepFunnels(g,dt,audio,damage);
   if((g.glide||g.limit)&&g.time>=(g.nextEdge||0)){
     g.trails.push({t:g.time,edge:ship.wingtips.map(w=>w.getWorldPosition(V()))});
     g.nextEdge=g.time+.013;
@@ -547,7 +551,7 @@ export function tick(dt){
   updateFx(dt);
   g.danger=!g.rollCD&&redZone()&&(g.easy||g.energy>=16);
   g.actors=g.actors.filter(e=>e.alive);
-  if(!g.boss&&!g.actors.length){
+  if(!g.boss&&!g.actors.length&&(g.horde.endless||g.horde.batch>=2)){
     g.transition+=dt;
     if(g.transition>1.16){
       if(g.wave%4===0)activateBoss();

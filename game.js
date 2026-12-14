@@ -1,10 +1,11 @@
-import {createCombatRadio} from './combat-radio.js?v=starbreak1';
-import {pilots,findPilot} from './pilot-roster.js?v=starbreak1';
+import {createCombatRadio} from './combat-radio.js?v=funnel1';
+import {pilots,findPilot} from './pilot-roster.js?v=funnel1';
 import {clamp,LIVERIES} from './airframe.js';
-import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=starbreak1';
-import {paint} from './overlay.js?v=starbreak1';
-import {limitRect} from './overdrive.js?v=starbreak1';
+import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=funnel1';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=funnel1';
+import {paint} from './overlay.js?v=funnel1';
+import {limitRect} from './overdrive.js?v=funnel1';
+import {stageFunnels} from './funnels.js?v=funnel1';
 const radio=createCombatRadio(audio,document.getElementById('combatRadio'));
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one
@@ -101,6 +102,7 @@ function guide(){
     row('変形','1・2・3 / F / Y')+row('ブースト','Shift / RB')+
     row('突進斬撃','E / X ボタン')+row('ポーズ・消音','Esc / M')+
     limitHelp()+lootHelp+
+    '<p>味方のファンネルは出撃時から自動で援護。青い結晶を集めると、LV 2 で4基、LV 4 で6基に増えます。要塞の赤いファンネルは包囲後に一斉射。赤い円の外へ移動するか、合図で回避して反撃しましょう。</p>'+
     '<p>戦闘機は24発の一斉射、ホバーは高速横移動、人型は精密ビームが得意。変形直後の約2秒は攻撃とスコアに32%ボーナス。要塞は外装4部位を壊してからコアを狙いましょう。</p>'+
     '<a href="./voice-credits.txt" target="_blank" rel="noopener">音声クレジット</a>'+
     ops([['close','閉じる'],controlSwitch()]));
@@ -280,7 +282,7 @@ function frame(now){
   }
   radio.step(g);
   const beforeScene=qa?performance.now():0;
-  render(g);
+  stageFunnels(g);render(g);
   const beforeHud=qa?performance.now():0;
   paint(g);frames++;
   const unavailable=g.menu||!!g.dialog||!!g.dead||!!g.clear||g.od<100;
@@ -293,6 +295,7 @@ function frame(now){
   }
   if(qa)$('telemetry').textContent=[graphics,Math.round(fps)+'fps',g.dialog||(g.menu?'title':g.phase),g.mode,g.easy?'easy':'manual','t:'+g.time.toFixed(1),'f:'+g.morph.toFixed(2),'x:'+g.p?.x.toFixed(2),'y:'+g.p?.y.toFixed(2),'hp:'+g.hp,'score:'+g.score,'wave:'+g.wave,'locks:'+g.lockCount,'salvos:'+g.salvos,'shots:'+g.shots?.length,'kills:'+g.kills,'dodge:'+g.dodges,'just:'+g.justs,'enemy:'+g.raid?.flying,'peak:'+g.raidPeak,'danger:'+Number(!!g.danger),'parts:'+g.boss?.parts.filter(p=>p.alive).length,'core:'+g.boss?.core?.hp.toFixed(0),
     'od:'+Math.floor(g.od),'limit:'+g.limit.toFixed(1),'limitUses:'+g.limitUses,'loot:'+(g.horde?.drops?.length||0),'grabbed:'+(g.horde?.grabbed||0),'lv:'+(g.horde?.lv||0),'star:'+(g.horde?.fan||0).toFixed(1),'fans:'+(g.horde?.fanBursts||0),'novas:'+(g.horde?.novaBursts||0),
+    'actors:'+g.actors.length,'visible:'+g.actors.filter(e=>e.inView).length,'pods:'+g.funnels?.count,'rays:'+g.funnels?.shots,'rings:'+g.funnels?.casts,'ripostes:'+g.funnels?.counters,
     'fx:'+fxTier,'ms:'+Math.round(beforeScene-inside)+'/'+Math.round(beforeHud-beforeScene)+'/'+Math.round(performance.now()-beforeHud)].join(' ').replaceAll('undefined','–');
   requestAnimationFrame(frame);
 }

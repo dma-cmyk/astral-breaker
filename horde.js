@@ -1,7 +1,7 @@
-// Endless wings + every-mode salvage. No independent scheduler, listeners or
+// Reinforcement flights + every-mode salvage. No independent scheduler, listeners or
 // cached game references: pause, retry and home are controlled by battle.js.
 import {V,clamp,ease} from './airframe.js';
-import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js';
+import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js?v=funnel1';
 const {min,max,sin,cos,PI}=Math, TAU=2*PI;
 const colors=['#55eaff','#ffce45','#c998ff','#57ffa8','#f0a5ff','#98ffec'];
 const labels=['EXP','速射','吸引','修理','スターシャワー','ノヴァリング'];
@@ -18,16 +18,19 @@ function fresh(g){
 // Keep the small wingmen as genuine shootable actors. They use the main
 // flight animation, locking, damage and pooling code, not a second renderer.
 function wings(g,s,dt,target){
-  if(!s.endless||g.boss||!g.actors.length||g.transition>0)return;
+  if(g.boss||(!g.actors.length&&s.endless)||g.transition>0)return;
   if(s.wave!==g.wave){
     s.wave=g.wave;s.batch=0;s.spray=.88;s.beat=0;
   }
-  if(s.batch<3&&g.waveT>=[0,2.73,5.47][s.batch]){
+  // Mission / score: +8, +10, +12, +14 light escorts. Endless has one
+  // more pass and a higher live ceiling. Keep exact counts on phones too.
+  const beats=s.endless?[0,2.38,4.75]:[0,1.85];
+  if(s.batch<beats.length&&g.waveT>=beats[s.batch]){
     const wave=(g.wave-1)%4,burst=s.batch++;
-    const quota=burst===0?11+wave:burst===1?5+wave:4+min(1,wave);
-    const n=min(quota,(narrow?23:28)-g.actors.length);
+    const quota=s.endless?[15+wave,8+wave,7+wave][burst]:[6+wave,2+wave][burst];
+    const n=min(quota,(narrow?34:38)-g.actors.length);
     for(let i=0;i<n;i++){
-      const type=(i+burst)%4===0?1:0,model=newDrone(type);
+      const type=(i+burst)%4===0?1:0,model=newDrone(3+type);
       const hp=Math.round((type?16:9)*(1+.13*min(8,g.cycle)));
       const e=target('drone',model,hp,model.position);
       const side=i%2?1:-1,j=i>>1,phase=burst*1.72+TAU*(i+.35)/n;
@@ -42,6 +45,7 @@ function wings(g,s,dt,target){
     }
     s.peak=max(s.peak,g.actors.length);
   }
+  if(!s.endless)return;
   s.spray-=dt;
   if(s.spray>0||g.orbs.length>36)return;
   const side=s.beat%2?1:-1;
@@ -84,7 +88,7 @@ export function dropLoot(g,e){
   // A fixed order guarantees a variety without drawing from battle's RNG.
   const bonus=s.endless
     ?(g.kills<=11?(g.kills-1)%5===0:(g.kills-11)%8===0)
-    :(g.kills-1)%6===0;
+    :(g.kills-1)%8===0;
   if(bonus||e.kind==='part'){
     const id=s.items++;
     token(g,s,e,itemOrder[id%itemOrder.length],0);
@@ -283,12 +287,15 @@ function lootHud(g,s){
   c.fillStyle='#e4faff';c.textAlign='right';
   c.fillText(s.lv>=MAX_LEVEL?'MAX':s.xp+' / '+s.need,x+w-9*u,y+d*.5,43*u);
   c.textAlign='left';
-  let start=x;
-  for(const [value,kind] of [[s.rapid,1],[s.magnet,2]]){
-    if(value<=0)continue;
-    c.fillStyle='#001832e6';c.fillRect(start,y+d+2*u,w*.49,d*.81);
-    c.fillStyle=colors[kind];c.fillText(labels[kind]+' '+value.toFixed(1)+'s',start+6*u,y+d*1.46);
-    start+=w*.51;
+  const buffs=[[s.rapid,1],[s.magnet,2]].filter(([v])=>v>0);
+  const podWidth=w*(1-.34*buffs.length);
+  c.fillStyle='#001832e6';c.fillRect(x,y+d+2*u,w,d*.81);
+  c.fillStyle='#7bfff0';
+  c.fillText((buffs.length===2?'FNL':'ファンネル')+' ×'+g.funnels.count,x+6*u,y+d*1.46,podWidth-10*u);
+  let start=x+podWidth;
+  for(const [value,kind] of buffs){
+    c.fillStyle=colors[kind];c.fillText(labels[kind]+' '+value.toFixed(1),start+4*u,y+d*1.46,.34*w-7*u);
+    start+=w*.34;
   }
   if(s.fan>0||s.nova||s.rings.length){
     const names=[];
@@ -322,5 +329,5 @@ export function drawHorde(g){
     }
     fx.restore();
   }
-  if(s.endless||s.dropNo)lootHud(g,s);
+  lootHud(g,s);
 }

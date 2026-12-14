@@ -21,3 +21,11 @@
   #combatRadio b{display:inline;margin-right:.49em}
   #combatRadio span{display:inline}
 }
+
+/* Reserve the centre lane for the opening tip and the boss escape cue.
+   On keyboards the radio sits just below the radar instead. */
+@media (orientation:landscape){
+  #app:not(.touch) #combatRadio{
+    left:auto;right:2vw;top:20vh;bottom:auto;transform:none;max-width:27vw;
+  }
+}

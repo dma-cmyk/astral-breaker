@@ -1,7 +1,7 @@
 // Project a world-space scene once for both the GPU rendering and the HUD.
 import {rasterizer} from './cpu.js';
 import * as T from './three.module.js';
-import {V,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js';
+import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js';
 export const $=id=>document.getElementById(id), app=$('app');
 export const sky=$('sky').getContext('2d');
 const world=$('world'), clouds=new Image();
@@ -56,6 +56,8 @@ export function adapt(fps){
   if(next!==scale){scale=next;if(renderer){renderer.setPixelRatio(dpr*scale);renderer.setSize(W,H,false);}else if(soft)resizeSoft();}
 }
 resize();addEventListener('resize',resize);
+export const podLayer=new T.Group();
+scene.add(podLayer);
 const cache=new Map();
 export let ship=null;
 export function equip(n){
@@ -64,16 +66,38 @@ export function equip(n){
   ship=cache.get(n);scene.add(ship.root);ship.mat.uniforms.flash.value=0;
 }
 equip(0);
-const prototypes=[0,1,2].map(i=>buildDrone(i)),recycle=[[],[],[]];
+// Extra wingmen use a compact delta silhouette; most of these craft occupy
+// only a few dozen pixels. Keep the detailed heavy fighters unchanged.
+function escort(elite){
+  const root=node(),h=new Hull(),shell=elite?'c2595d':'677eab',trim=elite?'ffca39':'ff5268';
+  const ridge=(z,x,y)=>[[0,y,z],[x,0,z],[0,-y*.78,z],[-x,0,z]];
+  h.rings([ridge(-2.37,.07,.08),ridge(-.18,.58,.52),ridge(1.23,.35,.29)],[shell,'233151','1d2949',shell]);
+  h.face([[0,.33,-1.23],[.23,.42,-.31],[0,.58,.19],[-.23,.42,-.31]],trim,1);
+  for(const side of [-1,1]){
+    const point=(x,z,y=0)=>[x*side,y,z];
+    const a=point(.21,-1.47,.08),b=point(2.51,.71,.21),d=point(1.69,1.07,.13),e=point(.23,.58,.12);
+    const c=point(1.74,-.24,.48);
+    h.face([a,c,b,d,e],shell).face([c,b,point(1.7,.61,-.27),point(1.13,-.38,-.32)],'2b3557')
+      .face([b,d,e,point(1.7,.61,-.27)],'151d36')
+      .face([a,point(.22,.53,-.18),point(1.7,.61,-.27),c],'273454')
+      .face([point(.56,-1.14,.24),point(1.77,-.25,.49),point(2.38,.61,.29),point(1.98,.42,.36)],trim)
+      .fin([[.16,.12],[.94,1.07,side*.27],[.13,.91]],side*.69,.088,'29365a')
+      .tube(side*.83,.09,.56,.16,.19,.55,'17213b',5)
+      .tube(side*.83,.09,.85,.13,.14,.04,'ff6635',5,1);
+  }
+  h.build(root);return root;
+}
+const prototypes=[...[0,1,2].map(i=>buildDrone(i)),escort(false),escort(true)];
+const recycle=prototypes.map(()=>[]);
 export function newDrone(i) {
   let m=recycle[i].pop();
   if(!m){m=prototypes[i].clone();m.children[0].material=makePaint(.76);}
-  m.visible=true;scene.add(m);m.children[0].material.uniforms.flash.value=0;
+  m.userData.pool=i;m.visible=true;scene.add(m);m.children[0].material.uniforms.flash.value=0;
   return m;
 }
 export function dropDrone(e){
   if(e.kind!=='drone'||!e.model.parent)return;
-  scene.remove(e.model);recycle[e.type].push(e.model);
+  scene.remove(e.model);recycle[e.model.userData.pool].push(e.model);
 }
 export const carrier=buildCarrier();
 scene.add(carrier.root);carrier.root.visible=false;

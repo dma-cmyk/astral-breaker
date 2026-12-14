@@ -1,12 +1,12 @@
-import {pilotBackups} from './pilot-voices.js?v=starbreak1';
-import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=starbreak1';
+import {pilotBackups} from './pilot-voices.js?v=funnel1';
+import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=funnel1';
 // ASTRAL BREAKER — original score and synthesized SFX. Local stereo mixes + live Web Audio fallback.
 const RATE=24000, TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), note=n=>440*2**((n-69)/12);
 const shapes={
   // duration, gain, minimum firing interval, random pitch scatter in semitones
   ui:[.18,.15,.055,0],select:[.32,.16,.06,0],launch:[1.28,.45,.5,.2],
   lock:[.12,.143,.05,0],locked:[.29,.18,.18,0],salvo:[.96,.49,.29,.42],missile:[.54,.22,.068,1],
-  gun:[.135,.18,.049,1.5],beam:[.54,.28,.09,.5],blade:[.67,.37,.16,.45],
+  aster:[.26,.23,.08,.23],gun:[.135,.18,.049,1.5],beam:[.54,.28,.09,.5],blade:[.67,.37,.16,.45],
   hit:[.16,.16,.042,2.5],damage:[.43,.36,.16,1],boost:[.95,.38,.24,.4],
   roll:[.59,.29,.2,.85],dodge:[.47,.31,.2,.64],transform:[.65,.42,.13,.25],
   explosion:[1.02,.49,.061,2.8],kill:[.74,.38,.067,2],break:[1.5,.65,.23,1],
@@ -52,6 +52,9 @@ function render(name){
       run([50,57,62,69],.28,.071,.2,.62);break;
     case 'lock':tone(0,.097,1290,1470,.33,.003,4);tone(.032,.073,1960,1960,.14);break;
     case 'locked':run([86,93],0,.071,.38,.19);tone(.005,.09,505,755,.16);break;
+    case 'aster':
+      tone(0,.074,2160,770,.39,.002,2.8,.89);tone(.037,.173,1390,345,.48,.003,3.3,.39);
+      tone(.073,.161,2330,625,.27,.004,3.3,.4);air(.01,.164,5200,1400,.34,.004,4,443);break;
     case 'gun':
       air(0,.109,9500,680,.93,.0006,3.3,1520);tone(0,.115,212,62,.92,.0008,4,1.2);
       tone(.004,.048,930,241,.38,.0005,3,2.2,.71);air(.02,.099,2900,170,.42,.002,4,110);drive=3;break;
@@ -359,7 +362,7 @@ export function createAudio(){
   function fetchMix(name){
     if(!pending.has(name))pending.set(name,(async()=>{
       try{
-        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=starbreak1':'./music/wings-'+name+'.mp3';
+        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=funnel1':'./music/wings-'+name+'.mp3';
         const url=new URL(source,import.meta.url);
         const response=await fetch(url);
         if(!response.ok)return null;
@@ -392,7 +395,7 @@ export function createAudio(){
     if(!chatterBank.has(slug)){
       chatterBank.set(slug,(async()=>{
         try{
-          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=starbreak1',import.meta.url));
+          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=funnel1',import.meta.url));
           if(!response.ok||!ctx)return null;
           return await ctx.decodeAudioData(await response.arrayBuffer());
         }catch{return null;}
