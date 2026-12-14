@@ -1,13 +1,13 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
-import {V,clamp,lerp,ease} from './airframe.js?v=frame1';
-import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=frame1';
-import {createAudio} from './audio.js?v=frame1';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=frame1';
-import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=frame1';
-import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=frame1';
-import {roleAt,hullAt,initRole,roleMotion,roleMultiplier,roleHit,encounter,stepHostiles,roleThreat} from './hostiles.js?v=frame1';
-import {getFrame} from './frames.js?v=frame1';
-import {flightInput,arcFor,fly} from './flight.js?v=frame1';
+import {V,clamp,lerp,ease} from './airframe.js?v=aces1';
+import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=aces1';
+import {createAudio} from './audio.js?v=aces1';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=aces1';
+import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=aces1';
+import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=aces1';
+import {aceAt,roleAt,hullAt,initRole,roleMotion,roleMultiplier,roleHit,encounter,stepHostiles,roleThreat} from './hostiles.js?v=aces1';
+import {getFrame} from './frames.js?v=aces1';
+import {flightInput,arcFor,fly} from './flight.js?v=aces1';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
@@ -39,7 +39,7 @@ function limitOff(){
   g.limit=0;endStarbreak(g);audio.overdrive?.(false);
 }
 function cleanup(){
-  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;g.funnels=null;g.encounter=null;
+  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;g.funnels=null;g.encounter=null;g.aceRadio=null;
   for(const e of g.actors)dropDrone(e);carrier.root.visible=false;
 }
 export function home(){
@@ -119,9 +119,10 @@ function newWave(){
   g.wave++;g.waveT=0;g.phase='wave';g.transition=0;g.fireClock=.96;g.weaveT=0;
   g.invuln=max(g.invuln,.83);
   const idx=(g.wave-1)%4,count=[8,11,13,15][idx]+min(3,g.cycle);
-  for(let i=0;i<count;i++){
+  const ace=aceAt(idx,g.cycle);
+  for(let i=0;i<count+(ace?1:0);i++){
     const type=i===0&&idx>0?2:i%4===0&&idx>1?2:i%3===1?1:0;
-    const role=roleAt(idx,i),model=newDrone(hullAt(role,type));
+    const role=i===count?ace:roleAt(idx,i),model=newDrone(hullAt(role,type));
     const hp=Math.round([61,94,155][type]*(1+g.cycle*.17));
     const e=target('drone',model,hp,model.position);
     const rank=i%3,slot=Math.floor(i/3),cols=Math.ceil((count-rank)/3),dx=(slot-(cols-1)*.5);
@@ -274,6 +275,10 @@ function attack(dt){
   const boss=g.boss;
   g.fireClock-=dt;g.weaveT-=dt;
   if(g.fireClock>0||(g.funnels.ring&&!g.funnels.ring.fired))return;
+  // The first volley can already paint the sky as the rival commits.
+  // Keep its hit window at least a full dodge cooldown after the rival.
+  const s=g.encounter,move=s.attack;
+  if(!boss&&((s.ace?.alive&&!s.ace.castStarted)||(move?.source.ace&&!move.fired&&move.wind-move.age>.49)))return;
   const choices=g.actors.filter(e=>e.ready&&e.alive&&e.proj?.d>16&&e.proj.x>0&&e.proj.x<W);
   if(!choices.length)return;
   if(g.weaveT<=0&&!g.raid){
@@ -311,10 +316,10 @@ function damage(e,power,kind){
   const comboBoost=g.transformT>0?1.32:1;
   const dealt=min(e.hp,power*comboBoost*roleMultiplier(e));
   // Preserve the giant's markings even under sustained multi-hit fire.
-  e.hp-=dealt;e.flash=e.role==='vesper' ? .035 : .077;
+  e.hp-=dealt;e.flash=e.role==='vesper'||e.ace ? .035 : .077;
   if(e.role)roleHit(g,e,audio);
   charge(dealt*.084);
-  e.model.children[0].material.uniforms.flash.value=e.role==='vesper' ? .33 : .84;
+  e.model.children[0].material.uniforms.flash.value=e.role==='vesper'||e.ace ? .33 : .84;
   burst(e.pos,.72,'spark');g.assist=.113;
   if(e.hp>0){audio.play('hit',{gain:.68});return;}
   e.alive=false;e.inView=false;e.model.visible=false;
@@ -325,11 +330,11 @@ function damage(e,power,kind){
   g.combo++;g.comboT=3.63;g.maxCombo=max(g.maxCombo,g.combo);g.formsUsed|=1<<g.form;
   g.chain=min(5,1+.25*Math.floor(g.combo/2));
   const bonus=(kind==='blade'?1.4:1)*comboBoost*(e.minion&&g.mode!=='endless'?.32:1);
-  const value=Math.round((e.role==='vesper'?4400:boss?e.kind==='core'?12000:2300:[380,590,950][e.type])*g.chain*bonus/10)*10;
+  const value=Math.round((e.role==='vesper'?4400:e.ace?2400:boss?e.kind==='core'?12000:2300:[380,590,950][e.type])*g.chain*bonus/10)*10;
   g.score+=value;
-  g.points.push({p:e.pos.clone(),value,life:1.05,tag:g.transformT>0?'SHIFT':kind==='blade'?'SLASH':boss?'BREAK':''});
+  g.points.push({p:e.pos.clone(),value,life:1.05,tag:e.ace?'ACE':g.transformT>0?'SHIFT':kind==='blade'?'SLASH':boss?'BREAK':''});
   if(g.combo%5===0)audio.play('combo');
-  burst(e.pos,e.role==='vesper'?6.7:boss?4.5:2.34);
+  burst(e.pos,e.role==='vesper'?6.7:e.ace?4.2:boss?4.5:2.34);
   g.shake=max(g.shake,boss?.44:.18);audio.play(boss?'break':'kill',{pan:clamp(e.pos.x/27,-1,1)});
   if(boss)g.stun=.048;
   if(e.kind==='core'){

@@ -1,11 +1,11 @@
-import {V,clamp,lerp} from './airframe.js?v=frame1';
-import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier,reducedMotion} from './view.js?v=frame1';
-import {forms,guns} from './battle.js?v=frame1';
-import {drawHostiles,hostileTell,hostileMarker,roleCue} from './hostiles.js?v=frame1';
-import {drawFunnels,RADIUS} from './funnels.js?v=frame1';
-import {drawHorde} from './horde.js?v=frame1';
-import {drawStarbreak,starbreakHud} from './starbreak.js?v=frame1';
-import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=frame1';
+import {V,clamp,lerp} from './airframe.js?v=aces1';
+import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier,reducedMotion} from './view.js?v=aces1';
+import {forms,guns} from './battle.js?v=aces1';
+import {drawHostiles,hostileTell,hostileMarker,roleCue} from './hostiles.js?v=aces1';
+import {drawFunnels,RADIUS} from './funnels.js?v=aces1';
+import {drawHorde} from './horde.js?v=aces1';
+import {drawStarbreak,starbreakHud} from './starbreak.js?v=aces1';
+import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=aces1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){

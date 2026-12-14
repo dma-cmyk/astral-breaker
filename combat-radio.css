@@ -37,3 +37,9 @@
     transform:none;max-width:30vw;
   }
 }
+
+#combatRadio[data-side=enemy]{
+  background:linear-gradient(115deg,#341128f7,#200d22f0);
+  box-shadow:0 0 0 1px #ff6b8a55,0 .24rem 1rem #061124a0;
+}
+#combatRadio[data-side=enemy] b::before{content:"ENEMY COMMS / ";color:#ffa8b3}

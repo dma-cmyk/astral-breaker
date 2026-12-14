@@ -1,6 +1,6 @@
 // Cel-shaded special flights. Each variant is a single shared mesh just like
 // the original drones, including on the game's CPU fallback.
-import {Hull,node} from './airframe.js?v=frame1';
+import {Hull,node} from './airframe.js?v=aces1';
 const ink='101227',dark='222443',slate='445074',bone='e4d9ff',white='ffffff';
 const {cos,sin,PI}=Math;
 const prism=(z,r,x=0,y=0,n=6)=>Array.from({length:n},(_,i)=>[x+r*cos(i*PI*2/n),y+r*sin(i*PI*2/n),z]);
@@ -97,8 +97,64 @@ function vesper(h){
   eye(h,0,-.15,-4.59,1.29,rose);
   h.box(0,-.16,-5.13,.27,1.53,.22,'fff0b1',.25,1);
 }
+// A swept long-wing crescent, a twin tower and a split jade sight. These
+// are separate hulls, not recolours of the escort or player meshes.
+function wraith(h){
+  const enamel='6d38b0',light='ff9dff';
+  h.section([[-3.77,.12,.15],[-2.07,.74,.61],[-.4,1.04,.76],[1.8,.48,.35]],[bone,enamel,dark,ink,dark,ink,enamel,bone]);
+  mirror(h,(s,P)=>{
+    h.plate(P([[.36,-1.61,.2],[2.91,-1.36,.57],[4.87,-3.21,2.29],[4.02,-.08,1.23],[1.42,1.93,.11],[.32,1,.07]]),0,.46,enamel,ink);
+    h.face([[s*.38,-.21,-1.79],[s*2.96,.19,-1.57],[s*4.87,2.29,-3.22],[s*3.88,.64,-.64],[s*2.42,-.53,.11]],'45216d');
+    h.face([[s*.62,-.11,-1.86],[s*2.91,.38,-1.71],[s*4.85,2.28,-3.24],[s*3.15,.66,-1.58],[s*.38,.7,-1.4]],light,1);
+    h.face([[s*1.04,-.44,-.73],[s*3.86,.26,-1.36],[s*2.84,-1.21,-.58],[s*1.21,-1.61,.18]],enamel);
+    h.face([[s*1.04,-.48,-.79],[s*3.86,.26,-1.39],[s*1.82,-1.15,-.51]],'cd81ed',1);
+    h.fin([[.3,-.47],[1.9,1.44,s*.74],[1.61,2.25,s*.61],[.03,1.47]],s*.71,.22,bone);
+    h.tube(s*1.4,.11,.62,.42,.32,2.72,dark,6);
+    eye(h,s*1.4,.11,-.84,.36,light);
+  });
+  eye(h,0,.2,-2.64,.54,light);
+}
+function bulwark(h){
+  const shell='c54c23',gold='ffbf41',light='fff4a1';
+  h.section([[-2.34,1.13,.8],[-.81,2.1,1.21],[2.45,1.74,1.07]],[gold,shell,dark,ink,dark,ink,shell,gold]);
+  h.box(0,1.16,.04,2.31,.58,2.76,slate).box(0,1.47,.07,1.05,.34,1.91,dark);
+  mirror(h,(s,P)=>{
+    const x=s*3.04;
+    h.box(s*2.37,.24,.49,2.69,1.23,3.41,dark);
+    h.section([[-2.01,.79,1.62,.1,x],[-1.07,1.39,2.24,.23,x],[1.81,.91,1.76,.31,x]],[gold,shell,'803335',dark,ink,dark,shell,gold]);
+    h.box(x,.16,-2.09,1.04,2.71,.51,ink);
+    for(let i=-1;i<=1;i++)h.box(x,.19+i*.85,-2.39,.63,.51,.11,i===0?light:gold,.27,1);
+    for(let i=-1;i<=1;i+=2){
+      h.fin([[1.2*i,-1.38],[2.92*i,-.08],[3.1*i,1.76],[1.31*i,1.62]],x+s*.64,.61,shell);
+      h.face([[s*2.57,i*1.56,-2.07],[s*3.59,i*1.56,-2.07],[s*4.04,i*2.34,-1.35],[s*2.08,i*2.15,-1.35]],gold);
+      h.tube(s*1.57,i*.66,-1.34,.29,.51,2.33,slate,6);
+      eye(h,s*1.57,i*.66,-2.58,.28,light);
+    }
+    h.plate(P([[.52,-2.41,.83],[2.25,-1.14,1.11],[1.44,1.96,1.27],[.65,1.11,1.32]]),0,.3,shell,ink);
+  });
+  eye(h,0,-.03,-2.37,.88,gold);
+  h.box(0,-.03,-2.79,1.24,.22,.17,light,.12,1);
+}
+function needle(h){
+  const shell='1d847b',light='58ffbf';
+  h.section([[-4.44,.08,.09],[-2.01,.48,.66],[.7,.91,.91],[3.66,.32,.42]],[bone,shell,dark,ink,dark,ink,shell,bone]);
+  for(let i=0;i<4;i++){
+    const a=i*PI*.5+PI*.25;
+    const q=(r,y,z)=>[cos(a)*r-sin(a)*y,sin(a)*r+cos(a)*y,z];
+    h.face([q(.28,.12,-2.42),q(2.37,.64,-.88),q(3.18,.06,1.73),q(1.19,-.31,2.11)],shell);
+    h.face([q(.28,.12,-2.42),q(2.87,-.54,-.23),q(3.18,.06,1.73),q(2.37,.64,-.88)],dark);
+    h.face([q(2.13,.58,-1.16),q(4.11,1.04,-.34),q(5.13,-.82,-2.14),q(3.07,-.54,-1.42)],bone);
+    h.face([q(2.37,.31,-1.31),q(3.64,.05,-.99),q(5.13,-.82,-2.17),q(2.98,-.44,-1.49)],light,1);
+    h.face([q(2.78,-.68,-1.06),q(4.01,-1.09,.72),q(3.93,-.91,1.76),q(2.12,.45,.13)],shell);
+    const [x,y]=q(2.82,0,0);
+    h.tube(x,y,-.96,.21,.49,3.35,dark,6);
+    eye(h,x,y,-2.68,.24,light);
+  }
+  eye(h,0,0,-3.29,.84,light);
+  h.tube(0,0,-4.51,.06,.17,2.04,'f6ffed',6,1);
+}
 export function specialModels(){
-  return [dart,guard,phase,cinder,vesper].map(make=>{
+  return [dart,guard,phase,cinder,vesper,wraith,bulwark,needle].map(make=>{
     const obj=node(),h=new Hull();make(h);h.build(obj);return obj;
   });
 }

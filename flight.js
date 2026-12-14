@@ -1,7 +1,7 @@
 // A chase rig for the AX-17. The play plane is also the plane of the
 // projected hazard markers. The model can travel down the camera ray on a
 // break, keeping its centre right on that plane's reticle throughout.
-import {V,clamp,ease,lerp} from './airframe.js?v=frame1';
+import {V,clamp,ease,lerp} from './airframe.js?v=aces1';
 const {abs,sin,cos,hypot,PI,min,max,tan,atan,exp}=Math,TAU=2*PI;
 export const halfLane=aspect=>clamp(23.5*aspect,15.5,26);
 export const top=16,bottom=-14.5;

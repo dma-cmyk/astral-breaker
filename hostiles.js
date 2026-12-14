@@ -1,9 +1,11 @@
 // Special enemy choreography. All action belongs to the combat clock: no
 // wall timers, extra controls, separate input modes or persistent scene roots.
-import {V,clamp,lerp,ease} from './airframe.js?v=frame1';
-import {project,W,H,unit as U,fx,sky,hud,narrow,fxTier,reducedMotion} from './view.js?v=frame1';
+import {aceIds,rivals,initAce,aceMotion,aceAttack,aceZone,aceDefeat,aceArt,aceTell,aceMarker} from './aces.js?v=aces1';
+export {aceAt} from './aces.js?v=aces1';
+import {V,clamp,lerp,ease} from './airframe.js?v=aces1';
+import {project,W,H,unit as U,fx,sky,hud,narrow,fxTier,reducedMotion} from './view.js?v=aces1';
 const {min,max,sin,cos,abs,hypot,PI}=Math,TAU=PI*2;
-const types=['dash','guard','phase','cinder','vesper'];
+const types=['dash','guard','phase','cinder','vesper',...aceIds];
 const colors={dash:'#ffb839',guard:'#55ebff',phase:'#e89aff',cinder:'#ffbe3c',vesper:'#ff73cf'};
 const titles={dash:'突進機',guard:'防壁機',phase:'転移機',cinder:'誘爆核',vesper:'ヴェスパー'};
 const fleet=[
@@ -15,12 +17,13 @@ const fleet=[
 export const roleAt=(wave,i)=>fleet[wave][i]||'';
 export const hullAt=(role,base)=>role?5+types.indexOf(role):base;
 export function encounter(){
-  return {attack:null,stage:-1,next:0,order:0,ripples:[],guards:[],stats:{
-    rush:0,sweep:0,cross:0,hit:0,dodged:0,cancelled:0,warps:0,links:0,breaks:0,bursts:0,chains:0,vespers:0}};
+  return {attack:null,ace:null,stage:-1,next:0,order:0,ripples:[],guards:[],stats:{
+    rush:0,sweep:0,cross:0,hit:0,dodged:0,cancelled:0,warps:0,links:0,breaks:0,bursts:0,chains:0,vespers:0,aces:0,wraith:0,bulwark:0,needle:0}};
 }
 export function initRole(e,role,g){
   if(!role)return;
   e.role=role;e.flip=1;e.blink=0;e.warpT=1.61+(e.i%4)*.37;
+  if(rivals[role])return initAce(g,e);
   e.hp=e.maxHP=Math.round(({dash:84,guard:147,phase:71,cinder:55,vesper:715})[role]*(1+g.cycle*.17));
   e.model.scale.setScalar(({dash:1.26,guard:1.33,phase:1.14,cinder:1.19,vesper:1})[role]);
   if(role==='guard'){e.ward=true;e.links=[];}
@@ -28,6 +31,7 @@ export function initRole(e,role,g){
 }
 export function roleMotion(e,g,t,dt){
   if(!e.role)return;
+  if(e.ace)return aceMotion(g,e,t);
   if(e.role==='vesper'){
     const f=ease(clamp(t/1.38)),slide=clamp(W/H*.88,.52,1);
     e.pos.set(g.p.x*.43+slide*(7.7*sin(t*.84)-15*(1-f)),
@@ -87,6 +91,7 @@ export function roleHit(g,e,audio){
   if(e.hp>0)return;
   const s=g.encounter;
   if(s.attack?.source===e&&!s.attack.fired){s.attack=null;s.stats.cancelled++;s.next=max(s.next,g.waveT+2.24);}
+  if(e.ace){aceDefeat(g,e);return;}
   if(e.role==='cinder'){
     s.stats.bursts++;audio.play('explosion',{pitch:4,gain:.79});
     s.ripples.push({at:e.pos.clone(),age:0,seen:new Set(),r:23});
@@ -109,7 +114,7 @@ function links(g,s,dt){
   for(const e of s.guards){
     for(const other of g.actors){
       if(e.links.length>=2)break;
-      if(other===e||other.link||!other.alive||!other.inView||other.ward||other.role==='vesper')continue;
+      if(other===e||other.link||!other.alive||!other.inView||other.ward||other.ace||other.role==='vesper')continue;
       if(e.pos.distanceToSquared(other.pos)>25**2)continue;
       other.link=e;e.links.push(other);
     }
@@ -117,6 +122,7 @@ function links(g,s,dt){
   }
 }
 function inZone(a,p){
+  if(a.source.ace)return aceZone(a,p);
   const x=p.x-a.mark.x,y=p.y-a.mark.y;
   if(a.kind==='rush')return x*x+y*y<a.width**2;
   return a.kind==='cross'?abs(abs(y)-.43*abs(x))<a.width:abs(y)<a.width;
@@ -129,9 +135,16 @@ export function roleCue(g){
   const a=g.encounter?.attack;
   if(!a||a.fired)return '';
   if(!inZone(a,g.p))return '圏外へ離脱　そのまま抜けろ';
+  if(a.source.ace)return a.source.ace.cue;
   return a.kind==='rush'?'突進注意　赤い円の外へ':a.kind==='cross'?'触腕交差　赤い帯の外へ':'触腕一閃　上下に避けろ';
 }
 function start(g,s,e,audio){
+  if(e.ace){
+    s.attack=aceAttack(g,e);
+    s.order++;s.stats[e.role]++;s.next=g.waveT+3.57;
+    audio.play('warning',{gain:.65,pitch:e.role==='wraith'?6:e.role==='bulwark'?-6:1});
+    return;
+  }
   const kind=e.role==='dash'?'rush':s.order?'cross':'sweep';
   const wind=kind==='rush'?1.26:kind==='cross'?1.46:1.52;
   s.attack={kind,source:e,start:e.pos.clone(),age:0,fired:false,wind,width:kind==='rush'?2.34:kind==='cross'?1.39:1.91,mark:g.p.clone()};
@@ -144,6 +157,13 @@ export function stepHostiles(g,dt,audio,hurt,damage){
   if(s.stage!==g.wave){
     s.attack=null;s.stage=g.wave;s.order=0;s.next=(g.wave-1)%4===2?.78:1.04;
     s.ripples.length=0;
+    s.ace=g.actors.find(e=>e.ace);
+    if(s.ace){
+      s.next=s.ace.cast;
+      // Give endless-mode wingmen a later beat; their extra volley should
+      // not land during the rival's warning or the same roll cooldown.
+      if(g.horde?.endless)g.horde.spray=s.ace.cast+s.ace.ace.wind+.29;
+    }
   }
   links(g,s,dt);
   // Each reactor has one bounded expanding hit wave. Chain detonation starts
@@ -160,7 +180,10 @@ export function stepHostiles(g,dt,audio,hurt,damage){
     }
   }
   if(!s.attack&&g.waveT>=s.next&&(!g.raid||g.raid.passing)){
-    const e=g.actors.find(e=>e.alive&&e.inView&&(e.role==='vesper'||e.role==='dash')&&e.pos.z< -22);
+    // A rival gets its own opening, then hands the attack slot to the
+    // surviving dash pilots. Vesper's separate encounter is unchanged.
+    const e=s.ace?.alive&&!s.ace.castStarted?s.ace:
+      g.actors.find(e=>e.alive&&e.inView&&(e.role==='vesper'||e.role==='dash')&&e.pos.z< -22);
     if(e)start(g,s,e,audio);
   }
   const a=s.attack;if(!a)return;
@@ -168,7 +191,7 @@ export function stepHostiles(g,dt,audio,hurt,damage){
   if(!a.fired&&a.age>=a.wind){
     a.fired=true;
     const hp=g.hp;
-    if(inZone(a,g.p))hurt(a.kind==='rush'?9:13);
+    if(inZone(a,g.p))hurt(a.source.ace?.harm||(a.kind==='rush'?9:13));
     if(g.hp<hp)s.stats.hit++;else s.stats.dodged++;
     audio.play(a.kind==='rush'?'dodge':'blade',{pitch:a.kind==='rush'?3:-5,gain:.89});
     g.shake=max(g.shake,a.kind==='rush'?.19:.34);
@@ -246,6 +269,7 @@ function guardArt(e,p){
 function accents(g,e){
   const p=e.proj;if(!e.inView||!p||p.d<1)return;
   const c=fx,t=g.time;
+  if(e.ace)return aceArt(g,e);
   if(e.role==='guard')guardArt(e,p);
   if(e.role==='phase'&&e.blink>0){
     const q=project(e.echo),k=e.blink/.65;
@@ -297,7 +321,18 @@ export function drawHostiles(g){
 }
 function stripe(a,slope,k,fade){
   const c=fx,dy=a.width,p=a.mark;
-  const ends=h=>[-72,72].map(x=>project({x:x+p.x,y:p.y+slope*x+h,z:0}));
+  // Near a flight boundary, the chase camera can put one distant end
+  // behind the eye. Clip that end instead of dropping the entire warning.
+  const ends=h=>{
+    const at=x=>project(a.kind==='bulwark'
+      ?{x:p.x+h,y:p.y+x,z:0}:{x:x+p.x,y:p.y+slope*x+h,z:0});
+    return [-88,88].map(x=>{
+      const end=at(x);
+      if(end.d>=2)return end;
+      const mid=at(0);
+      return mid.d>2?at(x*(mid.d-2)/(mid.d-end.d)):mid;
+    });
+  };
   const [l,r]=ends(dy),[u,v]=ends(-dy);
   const active=a.fired;
   c.globalAlpha=fade;
@@ -323,7 +358,10 @@ export function hostileTell(g){
   const q=project(a.mark),k=clamp(a.age/a.wind),fade=clamp(1-(a.age-a.wind)/.32);
   if(fade<=0||q.d<1)return;
   const c=fx;c.save();c.lineCap='round';
-  if(a.kind==='rush'){
+  if(a.source.ace){
+    if(!a.spots)stripe(a,a.slope||0,k,fade);
+    aceTell(a,k,fade);
+  }else if(a.kind==='rush'){
     const r=q.s*a.width,p=a.source.proj;
     c.globalAlpha=fade;
     if(!a.fired&&p?.d>1){
@@ -343,6 +381,7 @@ export function hostileTell(g){
 // Keep labels to a single focus plus a status bar on the large encounter.
 export function hostileMarker(g,e){
   if(!e.role||!e.inView||!e.proj)return false;
+  if(e.ace){aceMarker(g,e);return true;}
   const p=e.proj,c=hud,big=e.role==='vesper',color=colors[e.role];
   if(!big&&e!==g.focus)return false;
   const y=big?p.y-clamp(4.48*p.s,26*U,99*U):p.y-clamp(2.21*p.s,16*U,50*U)-17*U;

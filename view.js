@@ -1,10 +1,10 @@
 // Project a world-space scene once for both the GPU rendering and the HUD.
-import {getFrame} from './frames.js?v=frame1';
-import {specialModels} from './hostile-art.js?v=frame1';
+import {getFrame} from './frames.js?v=aces1';
+import {specialModels} from './hostile-art.js?v=aces1';
 import {rasterizer} from './cpu.js';
-import {follow} from './flight.js?v=frame1';
+import {follow} from './flight.js?v=aces1';
 import * as T from './three.module.js';
-import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js?v=frame1';
+import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js?v=aces1';
 export const $=id=>document.getElementById(id), app=$('app');
 export const sky=$('sky').getContext('2d');
 const world=$('world'), clouds=new Image();

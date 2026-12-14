@@ -1,12 +1,12 @@
-import {frames as frameCatalog,getFrame} from './frames.js?v=frame1';
-import {createCombatRadio} from './combat-radio.js?v=frame1';
-import {pilots,findPilot} from './pilot-roster.js?v=frame1';
-import {clamp,LIVERIES} from './airframe.js?v=frame1';
-import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=frame1';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=frame1';
-import {paint} from './overlay.js?v=frame1';
-import {limitRect} from './overdrive.js?v=frame1';
-import {stageFunnels} from './funnels.js?v=frame1';
+import {frames as frameCatalog,getFrame} from './frames.js?v=aces1';
+import {createCombatRadio} from './combat-radio.js?v=aces1';
+import {pilots,findPilot} from './pilot-roster.js?v=aces1';
+import {clamp,LIVERIES} from './airframe.js?v=aces1';
+import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=aces1';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=aces1';
+import {paint} from './overlay.js?v=aces1';
+import {limitRect} from './overdrive.js?v=aces1';
+import {stageFunnels} from './funnels.js?v=aces1';
 const radio=createCombatRadio(audio,document.getElementById('combatRadio'));
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one

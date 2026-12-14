@@ -1,5 +1,5 @@
-import {pilotBackups} from './pilot-voices.js?v=frame1';
-import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=frame1';
+import {pilotBackups} from './pilot-voices.js?v=aces1';
+import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=aces1';
 // ASTRAL BREAKER — original score and synthesized SFX. Local stereo mixes + live Web Audio fallback.
 const RATE=24000, TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), note=n=>440*2**((n-69)/12);
 const shapes={
@@ -362,7 +362,7 @@ export function createAudio(){
   function fetchMix(name){
     if(!pending.has(name))pending.set(name,(async()=>{
       try{
-        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=frame1':'./music/wings-'+name+'.mp3';
+        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=aces1':'./music/wings-'+name+'.mp3';
         const url=new URL(source,import.meta.url);
         const response=await fetch(url);
         if(!response.ok)return null;
@@ -391,11 +391,12 @@ export function createAudio(){
   }
   function chatterFile(id,key){
     const slug=id+'-'+key;
-    if(!/^(sora|lyra|atlas)-(launch|incoming|boss|hit|panic)$/.test(slug))return Promise.resolve(null);
+    const rival=/^(wraith|bulwark|needle)-(entry|attack|defeat)$/.test(slug);
+    if(!rival&&!/^(sora|lyra|atlas)-(launch|incoming|boss|hit|panic)$/.test(slug))return Promise.resolve(null);
     if(!chatterBank.has(slug)){
       chatterBank.set(slug,(async()=>{
         try{
-          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=frame1',import.meta.url));
+          const response=await fetch(new URL('./music/'+(rival?'ace-':'radio-')+slug+'.mp3?v=aces1',import.meta.url));
           if(!response.ok||!ctx)return null;
           return await ctx.decodeAudioData(await response.arrayBuffer());
         }catch{return null;}
@@ -424,9 +425,9 @@ export function createAudio(){
     const epoch=chatterEpoch,requested=ctx.currentTime;
     chatterFile(id,key).then(buffer=>{
       if(!buffer||muted||epoch!==chatterEpoch||ctx.state!=='running'||ctx.currentTime-requested>.48)return;
-      const at=ctx.currentTime,clip=ctx.createBufferSource(),gain=volume(master,1.12);
+      const at=ctx.currentTime,clip=ctx.createBufferSource(),gain=volume(master,['entry','attack','defeat'].includes(key)?1.16:1.12);
       chatterClip=clip;clip.buffer=buffer;clip.connect(gain);
-      const calm=key==='launch'||key==='incoming'||key==='boss';
+      const calm=['launch','incoming','boss','entry','attack','defeat'].includes(key);
       chatterBed.gain.setTargetAtTime(calm?.61:.48,at,.036);
       chatterBed.gain.setTargetAtTime(1,at+buffer.duration-.035,.067);
       clip.onended=()=>{
