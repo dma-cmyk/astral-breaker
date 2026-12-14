@@ -2,7 +2,7 @@
 import {V,clamp,lerp,ease} from './airframe.js';
 import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js';
 import {createAudio} from './audio.js';
-import {hordeStep,dropLoot} from './horde.js';
+import {hordeStep,hordePower,dropLoot} from './horde.js';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
@@ -383,21 +383,26 @@ function bullet(){
   audio.play(beam?'beam':'gun',{pitch:fast?3:over?-3:0});
   if(e)damage(e,n*power,'gun');
 }
-function barrage(counter=false){
-  if(!g.locks?.length||(!counter&&g.salvoCD>0))return;
-  const f=g.form,n=counter?10:[24,18,12][f],targets=g.locks.filter(e=>e.alive);
-  if(!targets.length)return;
+function barrage(counter=false,boost=false){
+  if(!g.locks?.length||(!counter&&!boost&&g.salvoCD>0))return false;
+  const fan=!counter&&g.horde?.fan>0;
+  const f=g.form,base=counter?10:[24,18,12][f];
+  const n=min(base+(fan?12:0),128-g.missiles.length);
+  const targets=g.locks.filter(e=>e.alive);
+  if(!targets.length||n<=0)return false;
+  if(fan&&n>base)g.horde.fanBursts++;
   if(!counter){
     g.salvoMax=[3.18,3.12,3.31][f]*(g.mod===1?.84:g.mod===2?1.18:1)*(g.limit?(f===0?.78:.89):1);g.salvoCD=g.salvoMax;
   }
   g.salvos++;g.shake=max(g.shake,.23);g.burstT=.46;
   for(let i=0;i<n;i++){
-    const side=i%2?1:-1,alt=i%5===0?-1:1,phase=i*1.249+rand(-.22,.22);
+    const side=i%2?1:-1,alt=i%5===0?-1:1,phase=i*1.249+rand(-.22,.22),prism=fan&&i>=base;
     const e=targets[i%targets.length],mount=V(side*(1.5+random()*1.52),.21,-.056),src=ship.root.localToWorld(mount.clone());
-    g.missiles.push({src,mount,counter,hot:g.limit>0,pos:src.clone(),history:[],e,age:-Math.floor(i/2)*.036,max:counter?rand(.65,.89):rand(.895,1.35),phase,side,
-      width:rand(7,18)*side,height:rand(3.7,14)*alt,twist:rand(2.6,6.9),power:[9.8,11,13][f]*(g.mod===1?.81:g.mod===2?1.29:1)*(g.limit?1.09:1),done:false,fade:.7});
+    g.missiles.push({src,mount,counter,prism,hot:g.limit>0,pos:src.clone(),history:[],e,age:-Math.floor(i/2)*.036,max:counter?rand(.65,.89):rand(.895,1.35),phase,side,
+      width:rand(7,18)*side*(prism?1.40:1),height:rand(3.7,14)*alt*(prism?1.29:1),twist:rand(2.6,6.9),power:[9.8,11,13][f]*(g.mod===1?.81:g.mod===2?1.29:1)*(g.limit?1.09:1)*(prism?.69:1),done:false,fade:.7});
   }
-  audio.play('salvo',{pitch:counter?5:0,gain:counter?.77:1});
+  audio.play('salvo',{pitch:counter?5:fan?3:0,gain:counter?.77:1});
+  return true;
 }
 function updateFx(dt){
   for(const s of g.shots)s.age+=dt;
@@ -511,6 +516,7 @@ export function tick(dt){
   hordeStep(g,dt,audio,target);
   if(g.boss)updateBoss(dt);else for(const e of g.actors)updateDrone(e,dt);
   prepare(g);lockOn(dt);attack(dt);
+  hordePower(g,dt,audio,damage);
   if((g.glide||g.limit)&&g.time>=(g.nextEdge||0)){
     g.trails.push({t:g.time,edge:ship.wingtips.map(w=>w.getWorldPosition(V()))});
     g.nextEdge=g.time+.013;
@@ -531,7 +537,9 @@ export function tick(dt){
     else g.reply=.05;
   }
   const auto=g.easy&&g.waveT>(g.boss?2.25:1.42)&&(g.lockCount>=3||g.lockTime>.41);
-  if(held.salvo()||g.missileT>0||auto){
+  const chargedFan=g.horde?.fanQueued;
+  if(!g.clear&&chargedFan&&barrage(false,true))g.horde.fanQueued=false;
+  else if(!g.clear&&(held.salvo()||g.missileT>0||auto)){
     barrage();g.missileT=g.salvoCD>0?0:max(0,g.missileT-dt);
   }
   updateFx(dt);

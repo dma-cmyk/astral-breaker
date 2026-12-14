@@ -55,7 +55,7 @@ function resume(){
 }
 const limitHelp=()=>row('リミッター解除','R / LT / ゲージをタップ')+
   '<p>攻撃を当てる、撃破する、ジャスト回避する。ゲージが満タンになったら好きな時に発動。10秒間、移動と攻撃が強化されます。</p>';
-const lootHelp='<p>敵が落とすアイテムは近づいて回収。緑で修理、紫で吸引、黄で速射。青い結晶を集めるとレベルアップ！</p>';
+const lootHelp='<p>敵が落とすアイテムは近づいて回収。緑で修理、紫で吸引、黄で速射。青い結晶でレベルアップ。スターシャワー（紫の三本線）は8秒間、一斉射に12発を追加。ノヴァリング（水色の輪）は3連ショックウェーブ。</p>';
 function pause(refresh=false){
   if(g.menu||g.dialog&&!refresh||g.dead||g.clear)return;
   if(!refresh){audio.overdrive?.(false);audio.play('pause');audio.engine(0,false);audio.music('off');}
@@ -260,7 +260,7 @@ function frame(now){
     if($('tDodge').textContent!==hint)$('tDodge').textContent=hint;
   }
   if(qa)$('telemetry').textContent=[graphics,Math.round(fps)+'fps',g.dialog||(g.menu?'title':g.phase),g.mode,g.easy?'easy':'manual','t:'+g.time.toFixed(1),'f:'+g.morph.toFixed(2),'x:'+g.p?.x.toFixed(2),'y:'+g.p?.y.toFixed(2),'hp:'+g.hp,'score:'+g.score,'wave:'+g.wave,'locks:'+g.lockCount,'salvos:'+g.salvos,'shots:'+g.shots?.length,'kills:'+g.kills,'dodge:'+g.dodges,'just:'+g.justs,'enemy:'+g.raid?.flying,'peak:'+g.raidPeak,'danger:'+Number(!!g.danger),'parts:'+g.boss?.parts.filter(p=>p.alive).length,'core:'+g.boss?.core?.hp.toFixed(0),
-    'od:'+Math.floor(g.od),'limit:'+g.limit.toFixed(1),'limitUses:'+g.limitUses,'loot:'+(g.horde?.drops?.length||0),'grabbed:'+(g.horde?.grabbed||0),'lv:'+(g.horde?.lv||0),
+    'od:'+Math.floor(g.od),'limit:'+g.limit.toFixed(1),'limitUses:'+g.limitUses,'loot:'+(g.horde?.drops?.length||0),'grabbed:'+(g.horde?.grabbed||0),'lv:'+(g.horde?.lv||0),'star:'+(g.horde?.fan||0).toFixed(1),'fans:'+(g.horde?.fanBursts||0),'novas:'+(g.horde?.novaBursts||0),
     'fx:'+fxTier,'ms:'+Math.round(beforeScene-inside)+'/'+Math.round(beforeHud-beforeScene)+'/'+Math.round(performance.now()-beforeHud)].join(' ').replaceAll('undefined','–');
   requestAnimationFrame(frame);
 }
