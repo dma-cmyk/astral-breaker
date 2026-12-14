@@ -1,0 +1,143 @@
+@font-face{font-family:Chakra;src:url(ChakraPetch-Bold.ttf);font-weight:700;font-display:swap}
+:root{color-scheme:dark;--c:#70efff;--hot:#ff405a;--ink:#06172d;--font:Chakra,'Arial Black',Arial,'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;--m:clamp(12px,min(2.2vw,3.4vh),42px)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body,main{overflow:hidden;margin:0;width:100%;height:100%;touch-action:none}
+body{font:700 16px var(--font);color:#fff;background:#0d3674 url(clouds.webp) center/cover no-repeat}
+button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;white-space:nowrap;touch-action:none}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+[hidden]{display:none!important}
+canvas,#home,#touch,.edge,#modal{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+canvas{display:block}
+.home{cursor:grab}
+.home:active{cursor:grabbing}
+.playing{cursor:none}
+#home{display:none}
+.home #home{display:block}
+.home .edge{background:linear-gradient(90deg,rgba(2,11,31,.93) -5%,rgba(3,20,48,.75) 20%,rgba(4,22,55,.34) 39%,transparent 61%),linear-gradient(0deg,rgba(1,10,33,.8),transparent 31%,transparent 78%,rgba(2,12,35,.28));}
+.edge{box-shadow:inset 0 0 15vmin #051d4b4d}
+#home button, #topButtons button{pointer-events:auto}
+.top{position:absolute;top:max(env(safe-area-inset-top),var(--m));left:4.7vw;display:flex;gap:10px;align-items:center;font-style:italic;filter:drop-shadow(0 1px 3px #00143b77)}
+.top b{font-size:clamp(12px,1.15vw,20px);letter-spacing:.145em}
+.top small{display:block;letter-spacing:.28em;color:#9de5ff;font-size:clamp(8px,.65vw,11px)}
+.top span{height:1px;margin-left:6px;width:10vw;background:linear-gradient(90deg,#c3e9ff95,transparent)}
+#topButtons{position:absolute;top:max(env(safe-area-inset-top),var(--m));right:max(env(safe-area-inset-right),3vw);display:flex;gap:7px}
+#topButtons button{height:clamp(38px,4.5vh,54px);min-width:clamp(40px,4.5vh,54px);background:#061a3bbc;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #b4dffc80;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:background .15s}
+#topButtons button:hover{background:#17638b}
+#topButtons svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#guide{padding-inline:12px;font-size:14px}
+#sound .soundOff,#sound.muted .soundOn,#app.home #pause,#app:not(.home) #guide,#app:not(.home) #fullscreen,#app:not(.home) #sound{display:none}
+#sound.muted .soundOff{display:block}
+#playMenu{position:absolute;width:min(47vw,77vh,835px);top:47%;left:max(3.7vw,env(safe-area-inset-left));transform:translateY(-45%)}
+.brand{filter:drop-shadow(0 3px 0 #082454) drop-shadow(0 5px 5px #001843af);margin-bottom:clamp(22px,5vh,70px)}
+.brand svg{display:block;width:100%;overflow:visible}
+#modes{display:grid;gap:clamp(6px,1.08vh,15px);width:75%;margin-left:5.2%;transform:skewX(-10deg)}
+.mode{position:relative;display:flex;align-items:center;gap:.7em;background:linear-gradient(102deg,#0e294df5,#0c2348b5 80%,#244a71b0);height:clamp(41px,6.05vh,76px);border-left:4px solid #a1caf3;border-bottom:1px solid #7293b9a6;box-shadow:0 4px 13px #06142a22;transition:filter .18s,transform .18s,background .18s;padding:0 5%;font-size:clamp(15px,min(1.53vw,2.55vh),29px)}
+.mode.primary{height:clamp(55px,8.3vh,92px);background:linear-gradient(102deg,#e42044,#fb3848 58%,#fb5949);border-left-color:white;border-bottom-color:#ffb594;box-shadow:0 6px 23px #c6002147;font-size:clamp(20px,min(2.01vw,3.3vh),40px);margin-bottom:3px}
+.mode span{letter-spacing:.08em;text-shadow:0 2px 1px #0003}
+.mode b{margin-left:auto;font-size:clamp(11px,min(1.04vw,1.72vh),18px);letter-spacing:.075em;white-space:nowrap;color:#a6d5ff}
+.mode.primary b{color:white}
+.mode i{width:8px;height:.68em;background:var(--c);clip-path:polygon(0 0,100% 48%,0 100%);opacity:.72}
+.mode.primary i{width:.43em;opacity:1;background:white}
+.mode kbd{font:700 12px var(--font);letter-spacing:.08em;border:1px solid #fff9;box-shadow:0 1px 0 #fffa;padding:2px 7px;border-radius:3px}
+.mode:hover,.mode:focus-visible,.mode.pad{transform:translateX(9px);filter:brightness(1.24);background-color:#1599cf;border-left-color:var(--c)}
+.mode:active{transform:translateX(3px) scale(.99)}
+.mode::after{content:'';position:absolute;height:100%;left:100%;width:3px;background:#c4dbffb5;margin-left:4px}
+.mode.primary:after{background:#ff4261;width:5px}
+.forms{position:absolute;bottom:7.25vh;right:4.2vw;width:min(35.3vw,610px);text-align:right;transform:skewX(-9deg)}
+.serial{display:flex;align-items:center;gap:.52em;letter-spacing:.08em;font-size:clamp(15px,min(1.68vw,3vh),27px);text-shadow:0 2px 8px #06132d}
+.serial span{flex:1;height:1px;background:linear-gradient(90deg,transparent,#a3daff)}
+.serial b{color:var(--c)}
+.serial i{width:7%;height:.78em;background:repeating-linear-gradient(105deg,#ff3648 0 6px,transparent 6px 9px)}
+.switches{margin:8px 0;display:flex;gap:4px}
+.switches button{flex:1;display:flex;align-items:center;gap:.43em;justify-content:center;height:clamp(34px,5.3vh,65px);background:#04162fba;letter-spacing:.06em;color:#bfdaef;font-size:clamp(12px,1.13vw,20px);border:1px solid #7db0d68a}
+.switches .on,.switches button:hover,#touchForms .on{border-color:var(--c);background:#0b466ce6;color:white;box-shadow:inset 0 -3px var(--c)}
+.switches em{font-style:normal;color:#7cbee8;font-size:.82em}
+.switches .on em{color:var(--c)}
+.previewHint{font-size:13px;letter-spacing:.09em;color:#dcf3ff;text-shadow:0 1px 4px #001b39}
+#floor{position:absolute;bottom:5.1vh;left:4.5vw;display:flex;align-items:center;gap:.78em;letter-spacing:.075em;font-size:clamp(12px,1.1vw,19px);color:#b9d9f8;text-shadow:0 2px 3px #031a3b}
+#floor b{color:white;font-size:1.34em}
+#floor i{height:1em;width:2px;background:#93c8ed;transform:skewX(-15deg)}
+#tier{color:var(--c)}
+#modal{background:linear-gradient(90deg,#03122ac9,#08152b73);backdrop-filter:blur(6px);display:grid;place-items:center;pointer-events:auto;cursor:auto;z-index:5;overflow:auto;touch-action:pan-y}
+#pane{width:min(590px,92vw);padding:clamp(20px,3.4vh,42px) clamp(20px,3vw,42px);background:linear-gradient(140deg,#0d294cf7,#060f21fc);border:1px solid #92d8ff9c;box-shadow:inset 0 3px var(--c),0 13px 100px #0006;clip-path:polygon(18px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 18px);max-height:96dvh;overflow:auto;touch-action:pan-y}
+#pane h2{font-size:clamp(27px,5vh,52px);font-style:italic;line-height:1.08;margin:.18em 0 .45em;letter-spacing:.025em}
+#pane .kicker{font-size:14px;letter-spacing:.15em;color:var(--c)}
+#pane p{font-size:clamp(14px,1.88vh,17px);line-height:1.6;color:#c8dbef;margin:12px 0}
+#pane .actions{display:grid;gap:8px;margin-top:21px}
+#pane button{padding:11px 15px;border:1px solid #c6e5ffaa;background:#17456a;font-size:clamp(14px,1.9vh,19px);text-align:center;cursor:pointer;letter-spacing:.05em}
+#pane button.hot{background:#f83551;border-color:#fa848a}
+#pane button:hover,#pane button:focus-visible,#pane button.chosen{background:#116b89;border-color:#77f3ff;box-shadow:inset 3px 0 var(--c)}
+#pane .row{font-size:clamp(13px,1.72vh,17px);display:flex;align-items:center;justify-content:space-between;gap:15px;padding:7px 0;border-bottom:1px solid #addbf632}
+#pane .row b{color:var(--c);text-align:right}
+#pane a{font-size:14px;color:var(--c);text-underline-offset:3px}
+#limiter{display:none;position:absolute;padding:0}
+.playing #limiter:enabled{display:block}
+.playing #limiter:hover,.playing #limiter:active{box-shadow:inset 0 0 16px #fff6}
+#pane .medal{font-size:clamp(65px,12vh,120px);font-style:italic;line-height:.94;color:#ffe293;float:right;margin-left:10px;text-shadow:0 4px #a94c18,0 0 24px #ffc6544c}
+#modal.hangar{place-items:center start;background:linear-gradient(90deg,#071831e8,transparent 63%);backdrop-filter:none;padding-left:4vw}
+#modal.hangar #pane{width:min(480px,43vw)}
+#pane .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:6px 0 17px}
+#pane .opts button{font-size:14px;padding:11px 5px}
+#pane .opts button:disabled{opacity:.55;cursor:auto}
+#telemetry{position:absolute;bottom:0;left:0;padding:5px;color:#8cfaff;font:12px monospace;background:#001126c4}
+#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#041c3fcc;padding:12px 19px}
+#touch{display:none}
+#touch>*{position:absolute;pointer-events:auto}
+#touch button{background:#061c3ac7;border:1px solid #cbf4ffab;border-radius:50%;width:54px;height:54px;color:white;font-size:14px;text-shadow:0 1px 4px #011}
+#touch button:active,#touch button.pressed{background:#0ba3ccdb;color:white}
+#stick{bottom:9%;left:6%;width:110px;height:110px;background:#031c3c6e;border:1px solid #b1e8f7a1;border-radius:100%;display:grid;place-items:center}
+#stick div{width:48%;height:48%;border-radius:100%;background:#b0f4ff61;border:1px solid white}
+#touch #tGun{right:3.3%;bottom:9%;width:77px;height:77px;background:#b61836cf;font-size:18px}
+#touch #tRocket{right:calc(3.3% + 78px);bottom:calc(9% + 1px);width:62px;height:62px;background:#0e7194d1}
+#touch #tBlade{right:calc(3.3% + 4px);bottom:calc(9% + 83px)}
+#touch #tBoost{bottom:calc(9% + 77px);right:calc(3.3% + 67px)}
+#touch #tDodge{bottom:calc(9% + 6px);left:calc(6% + 117px)}
+#touchForms{bottom:4%;left:50%;display:flex;gap:5px;transform:translateX(-50%) skew(-8deg)}
+#touch #touchForms button{font-size:13px;border-radius:0;height:38px;width:73px}
+.touch.playing #touch{display:block}
+@media(max-width:960px){.mode kbd{display:none}.forms{width:39vw}.previewHint{font-size:11px}#playMenu{width:min(51vw,76vh)}#modes{width:81%}.top small{font-size:8px}.top span{display:none}}
+@media(max-height:560px) and (orientation:landscape){.top{top:10px}.crest{width:30px;height:27px}.top small{display:none}.top b{font-size:11px}#topButtons{top:9px}#topButtons button{height:33px;min-width:35px}#topButtons svg{width:17px;height:17px}.brand{margin-bottom:2.8vh}#playMenu{top:47%;width:min(48vw,80vh)}.mode{height:8.15vh;font-size:clamp(13px,3.45vh,20px)}.mode.primary{height:10vh;font-size:clamp(16px,4.33vh,25px)}#modes{gap:1.16vh;width:84%}#floor{bottom:2.5vh;font-size:11px}.forms{bottom:3.8vh;width:39vw}.switches button{height:8vh;font-size:12px}.previewHint{display:none}#touch #tGun{width:62px;height:62px}#touch #tRocket{width:52px;height:52px;right:calc(3.3% + 65px)}#touch #tBlade{bottom:calc(9% + 66px)}#touch #tBoost{bottom:calc(9% + 59px);right:calc(3.3% + 59px)}#stick{width:86px;height:86px}#touch #tDodge{left:calc(6% + 98px)}}
+@media(orientation:portrait){.home .edge{background:linear-gradient(#041737e6,transparent 42%,#081c3faa 63%,#020e23e5 99%)}.top{left:5vw;gap:4px}.top b{font-size:11px}.top small{font-size:7px;letter-spacing:.16em}.crest{width:25px}.top span,#guide span{display:none}#guide{padding:7px}#playMenu{inset:0;width:100%;height:100%;transform:none}.brand{width:min(76vw,45vh);margin:9vh auto 0}.forms{width:min(81vw,390px);right:50%;bottom:37%;transform:translateX(50%) skew(-9deg)}.serial{justify-content:center;font-size:14px}.serial span,.serial i,.previewHint{display:none}.switches{margin:4px 0}.switches button{height:4.7vh;min-height:29px;font-size:13px}#modes{position:absolute;width:min(81vw,420px);margin:0;bottom:max(7.3vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) skew(-7deg);gap:.65vh}.mode{height:5.3vh;font-size:clamp(14px,2.01vh,22px)}.mode.primary{height:7.05vh;font-size:clamp(18px,2.84vh,26px)}.mode b{font-size:12px}#floor{bottom:2.35vh;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px}#modal.hangar{place-items:end center;padding:0 0 2vh 0;background:linear-gradient(transparent 22%,#04132bd9 62%)}#modal.hangar #pane{width:94vw;max-height:63dvh;padding:18px}#pane .opts{margin:4px 0 11px}#pane .opts button{padding:9px 5px}#pane .actions{margin-top:13px}#stick{width:86px;height:86px;bottom:14%;left:4%}#touch #tDodge{bottom:calc(14% + 91px);left:7%}#touch #tGun,#touch #tRocket{bottom:14%}#touch #tBlade{bottom:calc(14% + 83px)}#touch #tBoost{bottom:calc(14% + 74px)}#touchForms{bottom:6.8%}}
+@media(orientation:landscape){.touch #stick,.touch #touch #tGun,.touch #touch #tRocket{bottom:max(49px,11vh)}.touch #touch #tDodge{bottom:max(54px,12vh)}.touch #touch #tBoost,.touch #touch #tBlade{bottom:max(115px,calc(11vh + 80px))}}
+@media(orientation:portrait) and (max-height:700px){.touch #touchForms{bottom:7.5%}.touch #touch #touchForms button{height:31px}.touch #touch #tGun,.touch #touch #tRocket,.touch #stick{bottom:15%}.top small{display:none}.brand{margin-top:10vh}}
+@media(max-width:360px){.top b{font-size:9px}.top small{display:none}.switches button{padding-inline:3px;letter-spacing:.015em}.mode b{font-size:10px}.mode.primary span{letter-spacing:.01em}}
+
+/* A single flight-assist toggle lives alongside the manual in the lobby.
+   Keep all four flight inputs in the manual layout, and one large thumb
+   target for the assisted layout. */
+#app:not(.home) #controls{display:none}
+#topButtons #controls{font-size:14px;padding-inline:12px;gap:7px}
+#topButtons #controls[aria-pressed=true]{background:#053750e8;border-color:#8df9f7;color:#99faff}
+#topButtons #controls:hover{background:#116286}
+#app.simple #touch #tGun,#app.simple #touch #tRocket,#app.simple #touch #tBlade,#app.simple #touch #tBoost{display:none}
+#app.simple #touch #tDodge{left:auto;right:max(6%,env(safe-area-inset-right));bottom:max(48px,12vh);width:clamp(76px,21vmin,100px);height:clamp(76px,21vmin,100px);font-size:20px;background:linear-gradient(135deg,#12578ff5,#05306ac7);border:2px solid #affbff;box-shadow:inset 0 0 13px #4ddaffaa,0 0 14px #00183d5c}
+#app #touch #tDodge.charging{background:#071c43b3;color:#b0d4e0;border-color:#6da8d6;box-shadow:none;font-size:16px}
+#app #touch #tDodge.danger{background:#ec163fea;border-color:white;color:white;box-shadow:0 0 18px #f83051}
+#app #touch #tDodge.pressed{background:#1385a9}
+@media(orientation:portrait){
+  #topButtons{gap:4px}
+  #topButtons #controls{padding:0 9px}
+  .top div{display:none}
+  .top .crest{width:34px}
+  #app.simple #touch #tDodge{bottom:14%;right:5%}
+}
+@media(max-width:380px),(max-width:630px) and (orientation:landscape){
+  #topButtons #controls svg,.top div{display:none}
+  #topButtons #controls{font-size:13px;padding:0 7px}
+  #topButtons button{min-width:35px}
+}
+@media(max-width:350px) and (orientation:portrait){
+  .top .crest{width:25px}
+  #topButtons{gap:3px}
+}
+/* Make the fourth thumb target part of the form row. Keep this aligned
+   with the portrait branch of limitRect() in overdrive.js. */
+@media(orientation:portrait){
+  #app.touch #touchForms{left:max(2.75vw,50vw - 240px);width:min(59vw,280px);bottom:max(7vh,45px);transform:skew(-8deg);gap:3px}
+  #app.touch #touchForms button{min-width:0;flex:1;height:40px;padding:0 1px;font-size:clamp(10px,3vw,14px)}
+  #app.touch #touch #stick,.touch #touch #tRocket,.touch #touch #tGun{bottom:max(87px,15vh)}
+  #app.touch.simple #touch #tDodge{bottom:max(87px,14vh)}
+  #app.touch:not(.simple) #touch #tDodge{bottom:calc(max(87px,15vh) + 91px)}
+  #app.touch:not(.simple) #touch #tBlade{bottom:calc(max(87px,15vh) + 83px)}
+  #app.touch:not(.simple) #touch #tBoost{bottom:calc(max(87px,15vh) + 74px)}
+}

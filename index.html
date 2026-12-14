@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>ASTRAL BREAKER — 変形機動戦線</title>
+<meta name="theme-color" content="#06152d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23071734' d='M0 0H100V100H0Z'/%3E%3Cpath fill='white' d='M7 85L64 15H80L64 85H49L53 65H36L22 85ZM47 52H57L61 35Z' fill-rule='evenodd'/%3E%3Cpath fill='%23ff3550' d='M75 72L93 46L86 74Z'/%3E%3C/svg%3E">
+<link rel="preload" href="clouds.webp" as="image"><link rel="preload" href="ChakraPetch-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="overdrive-pilot.webp" as="image">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="app" class="home">
+<canvas aria-hidden="true" id="sky"></canvas>
+<div class="edge"></div>
+<canvas aria-label="3Dシューティング" id="world"></canvas>
+<canvas aria-hidden="true" id="effects"></canvas>
+<canvas aria-hidden="true" id="hud"></canvas>
+<button id="limiter" aria-label="リミッター解除（10秒間）" aria-keyshortcuts="R" disabled></button>
+<div id="home">
+<header class="top"><svg class="crest" width="44" height="38" viewBox="0 0 64 56" fill="currentColor"><path d="M2 21L24 25L30 5L15 20ZM62 21L40 25L34 5L49 20ZM13 28L27 32L32 19L37 32L51 28L32 51Z"/><path d="M30 37L32 33L35 37L32 42Z" fill="#f7354b"/></svg><div><b>ASTRAL&nbsp; / &nbsp;AIR WING</b><small>TACTICAL FLIGHT COMMAND</small></div><span></span></header>
+<section id="playMenu">
+<div class="brand" role="img" aria-label="ASTRAL BREAKER">
+<svg viewBox="0 0 605 208" id="logo" fill-rule="evenodd" fill="none" preserveAspectRatio="xMinYMin meet">
+<defs>
+<linearGradient id="print" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".69" stop-color="#f0f7ff"/><stop offset="1" stop-color="#a9d2fa"/></linearGradient>
+<linearGradient id="orbit" x1="0" x2="1"><stop stop-color="#75e7ff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<g id="glyphs" fill-rule="evenodd">
+<path id="A" d="M0 64L34 0H53L70 64H51L48 51H26L20 64ZM32 37H45L41 19Z"/>
+<path id="S" d="M61 0H13L1 13V29L10 37H45V48H0V64H49L63 50V32L55 24H18V15H61Z"/>
+<path id="T" d="M0 0H64V15H41V64H23V15H0Z"/>
+<path id="R" d="M0 0H53L63 10V30L52 41H46L64 64H43L26 42H17V64H0ZM17 15H46V27H17Z"/>
+<path id="L" d="M0 0H18V49H58V64H0Z"/>
+<path id="B" d="M0 0H52L61 9V25L54 32L62 38V55L53 64H0ZM17 14V25H44V14ZM17 38V50H45V38Z"/>
+<path id="E" d="M0 0H58V15H17V25H53V38H17V49H59V64H0Z"/>
+<path id="K" d="M0 0H17V25H23L45 0H66L37 31L65 64H42L22 39H17V64H0Z"/>
+</g>
+</defs>
+<path d="M15 100Q18 63 204 27Q503-25 581 26Q531-3 274 20Q68 45 15 100Z" fill="url(#orbit)" opacity=".73"/>
+<g transform="translate(84 27) skewX(-19) scale(1.075 .995)" fill="url(#print)">
+<path d="M-35 85L35 -14H61L70 64H47L46 48H14L-12 85ZM25 32H45L43 4Z" fill-rule="evenodd"/><use href="#S" x="72"/><use href="#T" x="138"/><use href="#R" x="206"/><use href="#A" x="271"/><use href="#L" x="343"/>
+<path d="M414 11H445L436 23H405ZM450 11H465L428 58H412ZM470 11H486L449 58H433ZM410 30H426L406 57H391Z" fill="#ff334c"/>
+</g>
+<g transform="translate(92 101) skewX(-19) scale(1.064 1.01)" fill="url(#print)"><use href="#B"/><use href="#R" x="66"/><use href="#E" x="134"/><use href="#A" x="194"/><use href="#K" x="267"/><use href="#E" x="335"/><use href="#R" x="399"/><path d="M442 34L504 83L444 60Z"/></g>
+<path d="M227 104Q46 127 14 111Q-10 98 74 68Q13 96 24 103Q46 118 227 104Z" fill="url(#orbit)"/>
+<path d="M82 188H156M478 188H550" stroke="#99e8ff" stroke-width="2"/><text x="179" y="195" font-family="Arial, sans-serif" font-size="15" stroke="none" fill="#dcf5ff" font-weight="700" letter-spacing="5.5">VARIABLE AIR COMBAT</text>
+</svg>
+</div>
+<nav id="modes" aria-label="出撃モード">
+<button class="mode primary" data-mode="mission"><i></i><span>作戦開始</span><b>MISSION 01</b><kbd>ENTER</kbd></button>
+<button class="mode" data-mode="score"><i></i><span>スコアアタック</span><b>90 SEC</b></button>
+<button class="mode" data-mode="endless"><i></i><span>エンドレス</span><b>SURVIVAL</b></button>
+<button class="mode" id="hanger"><i></i><span>機体設定</span><b>HANGAR</b></button>
+</nav>
+</section>
+<section class="forms" aria-label="機体プレビュー">
+<div class="serial"><span></span><b>AX-17</b><strong>ORPHEUS</strong><i></i></div>
+<div class="switches"><button data-form="0" class="on"><em>1</em>FIGHTER</button><button data-form="1"><em>2</em>HOVER</button><button data-form="2"><em>3</em>MECH</button></div>
+<div class="previewHint">機体をドラッグで回転</div>
+</section>
+<footer id="floor"><span>MISSION BEST</span><b id="best">0000000</b><i></i><div id="tier">ROOKIE</div></footer>
+</div>
+<div id="topButtons">
+<button id="controls" title="操作方式の切り替え [C]" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M7 6H17Q20 6 21 11L22 17Q21 21 17 18L14 15H10L7 18Q3 21 2 17L3 11Q4 6 7 6ZM5 11H10M7.5 8.5V13.5M16 10H17M18 12H19"/></svg><span id="controlsLabel">かんたん</span></button>
+<button id="guide" aria-label="操作ガイド" title="操作ガイド"><svg viewBox="0 0 24 24"><path d="M3 5H9L12 7L15 5H21V19H15L12 21L9 19H3ZM12 7V21"/></svg><span>操作ガイド</span></button>
+<button id="sound" aria-label="音声の切り替え" title="サウンド [M]"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="soundOn" d="M15.7 8Q20 12 15.7 16M18 5Q25 12 18 19"/><path class="soundOff" d="M16 9L22 15M16 15L22 9"/></svg></button>
+<button id="fullscreen" aria-label="フルスクリーン" title="フルスクリーン"><svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M4 16V20H8M16 20H20V16"/></svg></button>
+<button id="pause" aria-label="一時停止" title="一時停止 [P]"><svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5V19M16 5V19"/></svg></button>
+</div>
+<div id="touch"><div id="stick"><div></div></div><div id="touchForms"><button data-form="0">FIGHTER</button><button data-form="1">HOVER</button><button data-form="2">MECH</button></div><button id="tGun" data-action="KeyZ">射撃</button><button id="tRocket" data-action="KeyX">一斉射</button><button id="tDodge" data-action="KeyQ">回避</button><button id="tBoost" data-action="ShiftLeft">加速</button><button id="tBlade" data-action="KeyE">斬撃</button></div>
+<div id="modal" hidden><section id="pane" role="dialog" aria-modal="true"></section></div>
+<div id="telemetry" hidden></div><div id="notice" hidden></div>
+</main>
+<script type="module" src="game.js"></script>
+</body></html>

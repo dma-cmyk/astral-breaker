@@ -1,0 +1,18 @@
+ASTRAL BREAKER — 音声クレジット / Voice credits
+
+「リミッター解除！」（パイロット）
+音声合成：Open JTalk / HTS Voice “Mei” version 1.4
+© 2009–2013 Nagoya Institute of Technology, Department of Computer Science
+MMDAgent Project Team
+出典 / Source: https://mmdagent.wordpress.com/
+音色配布元 / Voice data: https://github.com/hecomi/node-openjtalk/tree/master/voice/mei
+
+この台詞には、上記の音声モデルを用いて合成した波形を使用しています。
+発話速度と音高を変更し、無線通信風の音響処理・編集・圧縮を行いました。
+This line was synthesized, adjusted in pitch and timing, radio processed and encoded.
+The synthesized line, including its compact fallback, is licensed under
+Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+
+この表示は当該音声についてのものです。原著作者が本作品を推奨するものではありません。
+This attribution applies to the voice clip and implies no endorsement.
