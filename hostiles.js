@@ -1,7 +1,7 @@
 // Special enemy choreography. All action belongs to the combat clock: no
 // wall timers, extra controls, separate input modes or persistent scene roots.
-import {V,clamp,lerp,ease} from './airframe.js';
-import {project,W,H,unit as U,fx,sky,hud,narrow,fxTier,reducedMotion} from './view.js?v=impact1';
+import {V,clamp,lerp,ease} from './airframe.js?v=frame1';
+import {project,W,H,unit as U,fx,sky,hud,narrow,fxTier,reducedMotion} from './view.js?v=frame1';
 const {min,max,sin,cos,abs,hypot,PI}=Math,TAU=PI*2;
 const types=['dash','guard','phase','cinder','vesper'];
 const colors={dash:'#ffb839',guard:'#55ebff',phase:'#e89aff',cinder:'#ffbe3c',vesper:'#ff73cf'};

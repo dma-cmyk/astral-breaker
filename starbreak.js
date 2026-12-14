@@ -1,9 +1,9 @@
 // 星砕き / STARBREAK. A single comic-panel flourish attached to Overdrive.
 // The game clock owns the whole cast, including the two pickup bonuses.
 // Never borrow ordinary missile slots, alter normal cooldowns, or pause input.
-import {V,clamp,lerp,ease} from './airframe.js';
-import {W,H,unit as U,fx as c,hud as h,ship,project,fxTier,reducedMotion,narrow,canTouch} from './view.js?v=impact1';
-import {RELEASE_AT} from './overdrive-cue.js?v=impact1';
+import {V,clamp,lerp,ease} from './airframe.js?v=frame1';
+import {W,H,unit as U,fx as c,hud as h,ship,project,fxTier,reducedMotion,narrow,canTouch} from './view.js?v=frame1';
+import {RELEASE_AT} from './overdrive-cue.js?v=frame1';
 const {PI,min,max,sin,cos,hypot}=Math, TAU=PI*2;
 const GOLD=16, MAX_WAVES=4, SPLIT=1, NOVA=2;
 

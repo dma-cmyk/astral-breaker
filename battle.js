@@ -1,18 +1,19 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
-import {V,clamp,lerp,ease} from './airframe.js';
-import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=impact1';
-import {createAudio} from './audio.js?v=impact1';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=impact1';
-import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=impact1';
-import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=impact1';
-import {roleAt,hullAt,initRole,roleMotion,roleMultiplier,roleHit,encounter,stepHostiles,roleThreat} from './hostiles.js?v=impact1';
-import {flightInput,arcFor,fly} from './flight.js?v=impact1';
+import {V,clamp,lerp,ease} from './airframe.js?v=frame1';
+import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=frame1';
+import {createAudio} from './audio.js?v=frame1';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=frame1';
+import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=frame1';
+import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=frame1';
+import {roleAt,hullAt,initRole,roleMotion,roleMultiplier,roleHit,encounter,stepHostiles,roleThreat} from './hostiles.js?v=frame1';
+import {getFrame} from './frames.js?v=frame1';
+import {flightInput,arcFor,fly} from './flight.js?v=frame1';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
 const zero=()=>V(),rand=(a,b)=>lerp(a,b,random());
 export const forms=['FIGHTER','HOVER','MECH'],guns=['VULCAN','TWIN BURST','PRISM BEAM'];
-export const g={menu:true,mode:'mission',dialog:'',time:0,orbit:2.36,elevation:0,form:0,morph:0,boost:0,hit:0,shake:0,slash:0,dead:0,actors:[],mod:0,easy:true};
+export const g={menu:true,mode:'mission',dialog:'',time:0,orbit:2.36,elevation:0,form:0,morph:0,boost:0,hit:0,shake:0,slash:0,dead:0,actors:[],mod:0,easy:true,frame:getFrame(),maxHP:100};
 export const input={keys:new Set(),pointer:{x:0,y:0,t:0},padX:0,padY:0,touchX:0,touchY:0};
 const down=(...codes)=>codes.some(k=>input.keys.has(k));
 export const held={fire:()=>down('KeyZ','KeyJ','Space','Fire','RT'),salvo:()=>down('KeyX','KeyK','Missile','LB')};
@@ -48,7 +49,7 @@ export function home(){
 export function launch(mode){
   clearInput();cleanup();Object.assign(g,{
     menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),funnels:freshFunnels(),encounter:encounter(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
-    hp:100,energy:100,score:0,kills:0,combo:0,comboT:0,maxCombo:0,chain:1,
+    hp:g.frame.hp,maxHP:g.frame.hp,energy:100,score:0,kills:0,combo:0,comboT:0,maxCombo:0,chain:1,
     hit:0,shake:0,invuln:1.85,flash:0,stun:0,dead:0,clear:0,result:null,formsUsed:0,transformT:0,shifts:0,
     p:V(),flight:null,vx:0,vy:0,boost:0,boosting:false,exhausted:false,roll:0,rollCD:0,sign:1,slash:0,slashCD:0,slashVec:V(),
     glide:null,surge:0,rollMax:1,rollBuffer:0,dodges:0,justs:0,just:0,danger:false,reply:0,raid:null,raidCount:0,raidPeak:0,weaveT:0,lockTime:0,nextEdge:0,
@@ -131,7 +132,7 @@ function newWave(){
   banner('WAVE 0'+(idx+1),['ファンネル展開　｜　先行部隊を迎撃せよ','第二陣、急速接近','触腕獣ヴェスパー　｜　赤い帯を避けろ','護衛隊を突破せよ'][idx]);
 }
 function activateBoss(){
-  g.phase='boss';g.waveT=0;g.transition=0;g.hp=min(100,g.hp+20);g.energy=100;
+  g.phase='boss';g.waveT=0;g.transition=0;g.hp=min(g.maxHP,g.hp+20);g.energy=100;
   g.orbs=[];g.raid=null;g.invuln=2;g.fireClock=1.72;g.weaveT=0;g.salvoCD=min(1,g.salvoCD);
   const c=carrier;c.root.visible=true;c.root.position.set(0,3,-260);
   c.root.rotation.set(0,0,0);c.core.visible=true;c.core.children[0].material.uniforms.flash.value=0;
@@ -370,8 +371,8 @@ function lockOn(dt){
 }
 function bullet(){
   const f=g.form,beam=f===2,n=f===1?2:1,fast=g.mod===1,over=g.mod===2;
-  const delay=[.085,.114,.296][f]*(fast?.83:over?1.23:1)*(g.limit?[.87,.79,.89][f]:1);
-  const power=[6.2,5.3,31.5][f]*(fast?.814:over?1.38:1)*(g.limit?(beam?1.18:1.08):1);
+  const delay=[.085,.114,.296][f]*g.frame.fire*(fast?.83:over?1.23:1)*(g.limit?[.87,.79,.89][f]:1);
+  const power=[6.2,5.3,31.5][f]*g.frame.power*(fast?.814:over?1.38:1)*(g.limit?(beam?1.18:1.08):1);
   g.fireT+=delay;g.gunSide*=-1;
   const e=g.focus;
   for(let i=0;i<n;i++){
@@ -379,28 +380,28 @@ function bullet(){
     const src=beam?ship.handles[1].getWorldPosition(V()):ship.root.localToWorld(V(side*(f===1?1.9:1.37),.055,-1.673));
     const dest=e?e.pos.clone():fromScreen(g.aim.x,g.aim.y,-92);
     dest.x+=rand(-.32,.32);dest.y+=rand(-.2,.2);
-    g.shots.push({src,dest,beam,age:0,max:beam?.152:.128,side});
+    g.shots.push({src,dest,beam,age:0,max:beam?.152:.128,side,frame:g.frame.id});
   }
-  audio.play(beam?'beam':'gun',{pitch:fast?3:over?-3:0});
+  audio.play(beam?'beam':'gun',{pitch:(fast?3:over?-3:0)+(g.frame.id==='bastion'?-4:g.frame.id==='kestrel'?3:0)});
   if(e)damage(e,n*power,'gun');
 }
 function barrage(counter=false,boost=false){
   if(!g.locks?.length||(!counter&&!boost&&g.salvoCD>0))return false;
   const fan=!counter&&g.horde?.fan>0;
-  const f=g.form,base=counter?10:[24,18,12][f];
+  const f=g.form,base=counter?10:[24,18,12][f]+g.frame.salvos;
   const n=min(base+(fan?12:0),128-g.missiles.length);
   const targets=g.locks.filter(e=>e.alive);
   if(!targets.length||n<=0)return false;
   if(fan&&n>base)g.horde.fanBursts++;
   if(!counter){
-    g.salvoMax=[3.18,3.12,3.31][f]*(g.mod===1?.84:g.mod===2?1.18:1)*(g.limit?(f===0?.78:.89):1);g.salvoCD=g.salvoMax;
+    g.salvoMax=[3.18,3.12,3.31][f]*g.frame.reload*(g.mod===1?.84:g.mod===2?1.18:1)*(g.limit?(f===0?.78:.89):1);g.salvoCD=g.salvoMax;
   }
   g.salvos++;g.shake=max(g.shake,.23);g.burstT=.46;
   for(let i=0;i<n;i++){
     const side=i%2?1:-1,alt=i%5===0?-1:1,phase=i*1.249+rand(-.22,.22),prism=fan&&i>=base;
     const e=targets[i%targets.length],mount=V(side*(1.5+random()*1.52),.21,-.056),src=ship.root.localToWorld(mount.clone());
     g.missiles.push({src,mount,counter,prism,hot:g.limit>0,pos:src.clone(),history:[],e,age:-Math.floor(i/2)*.036,max:counter?rand(.65,.89):rand(.895,1.35),phase,side,
-      width:rand(7,18)*side*(prism?1.40:1),height:rand(3.7,14)*alt*(prism?1.29:1),twist:rand(2.6,6.9),power:[9.8,11,13][f]*(g.mod===1?.81:g.mod===2?1.29:1)*(g.limit?1.09:1)*(prism?.69:1),done:false,fade:.7});
+      width:rand(7,18)*side*(prism?1.40:1),height:rand(3.7,14)*alt*(prism?1.29:1),twist:rand(2.6,6.9),power:[9.8,11,13][f]*g.frame.rocket*(g.mod===1?.81:g.mod===2?1.29:1)*(g.limit?1.09:1)*(prism?.69:1),done:false,fade:.7});
   }
   audio.play('salvo',{pitch:counter?5:fan?3:0,gain:counter?.77:1});
   return true;
@@ -462,10 +463,10 @@ function move(dt){
   const boost=throttle&&!g.exhausted;
   if(boost&&!g.boosting){audio.play('boost');g.shake=max(g.shake,.23);}
   g.boosting=boost;g.boost=lerp(g.boost,+boost,1-Math.exp(-dt*7.8));
-  g.energy=clamp(g.energy+dt*(boost?-26:g.roll>0||g.slash>0?0:18),0,100);
+  g.energy=clamp(g.energy+dt*(boost?-26*g.frame.boostCost:g.roll>0||g.slash>0?0:18),0,100);
   const f=g.form;
   fly(g,x,y,dt,W/H);
-  g.speed=[1460,414,705][f]*(1+g.boost*1.36+(g.limit?(f===0?.46:.33):0))+hypot(g.vx,g.vy)*8+g.surge*1850;
+  g.speed=[1460,414,705][f]*g.frame.cruise*(1+g.boost*1.36+(g.limit?(f===0?.46:.33):0))+hypot(g.vx,g.vy)*8+g.surge*1850;
   g.dist+=dt*g.speed*.024;
   audio.engine(.18+g.speed/5200,boost||g.surge>.18);
 }
@@ -493,7 +494,7 @@ export function tick(dt){
       }
       if(g.clear>2.44){
         if(g.mode==='mission')g.result='won';
-        else{g.clear=0;g.actors=[];g.boss=null;carrier.root.visible=false;g.cycle++;g.hp=min(100,g.hp+22);audio.music('mission');newWave();}
+        else{g.clear=0;g.actors=[];g.boss=null;carrier.root.visible=false;g.cycle++;g.hp=min(g.maxHP,g.hp+22);audio.music('mission');newWave();}
       }
     }
     updateFx(dt);prepare(g);return;

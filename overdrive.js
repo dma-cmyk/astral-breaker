@@ -1,13 +1,13 @@
 // Both the pilot cut-in and meter use the game clock, just like the other
 // HUD elements. There are no UI timers that can keep running while paused.
-import {clamp} from './airframe.js';
-import {W,H,narrow,unit as U,canTouch,hud as h,reducedMotion as motion} from './view.js?v=impact1';
-import {LIMIT_SECONDS} from './battle.js?v=impact1';
+import {clamp} from './airframe.js?v=frame1';
+import {W,H,narrow,unit as U,canTouch,hud as h,reducedMotion as motion} from './view.js?v=frame1';
+import {LIMIT_SECONDS} from './battle.js?v=frame1';
 const {min,max,round}=Math;
-import {findPilot} from './pilot-roster.js?v=impact1';
+import {findPilot} from './pilot-roster.js?v=frame1';
 const font='px Chakra,Arial,"Yu Gothic",sans-serif';
 const gold='#ffde75',ink='#1c1730',white='#fff';
-import {RELEASE_AT,CUT_SECONDS as CUT} from './overdrive-cue.js?v=impact1';
+import {RELEASE_AT,CUT_SECONDS as CUT} from './overdrive-cue.js?v=frame1';
 export const cutting=g=>g.limit>LIMIT_SECONDS-CUT;
 export const ignited=g=>g.limit>0&&LIMIT_SECONDS-g.limit>=RELEASE_AT;
 export function limitRect(){

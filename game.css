@@ -199,3 +199,30 @@ canvas{display:block}
   #floor{font-size:10px;bottom:1.7vh}
 }
 #telemetry{pointer-events:none}
+
+/* Three genuinely different silhouettes, one live transformable preview. */
+#pane .frameDeck,#pane .previewForms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pane .frameDeck button{padding:9px 2px 8px;min-height:66px;letter-spacing:0;background:#091f3c;border-color:#5681a8}
+#pane .frameDeck button small,#pane .frameDeck button b,#pane .frameDeck button span{display:block}
+#pane .frameDeck button small{color:var(--frame);font:700 11px Chakra,Arial;letter-spacing:.13em}
+#pane .frameDeck button b{margin:3px 0;font-size:clamp(11px,1.34vw,17px)}
+#pane .frameDeck button span{font-size:10px;color:#cedfed}
+#pane .frameDeck button.chosen{background:#1a4762;border-color:var(--frame);box-shadow:inset 0 -3px var(--frame)}
+#pane .frameReadout{margin:9px 0 10px;background:#021326ab;border-left:2px solid var(--frame);padding:7px 10px}
+#pane .frameReadout strong{display:flex;justify-content:space-between;gap:5px;font-size:14px;color:var(--frame)}
+#pane .frameReadout p{font-size:12px;margin:4px 0 0}
+#pane .previewForms{margin-bottom:14px}
+#pane .previewForms button{font-size:12px;padding:5px 0;min-height:34px}
+#modal.hangar #pane h2{font-size:clamp(23px,4.75vh,46px);margin-bottom:.36em}
+@media (orientation:portrait){
+  #modal.hangar #pane{max-height:58dvh}
+  #pane .frameDeck button b{font-size:14px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #modal.hangar #pane{padding:13px;max-height:94dvh}
+  #pane .frameDeck button{min-height:53px;padding:4px 1px}
+  #pane .previewForms{margin-bottom:9px}
+}
+
+#pane .deckTitle{position:relative;padding-right:55px}
+#pane .deckDone{position:absolute;right:0;top:0;font-size:12px;min-height:38px;padding:5px 8px}

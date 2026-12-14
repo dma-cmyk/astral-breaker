@@ -1,7 +1,7 @@
 // A chase rig for the AX-17. The play plane is also the plane of the
 // projected hazard markers. The model can travel down the camera ray on a
 // break, keeping its centre right on that plane's reticle throughout.
-import {V,clamp,ease,lerp} from './airframe.js';
+import {V,clamp,ease,lerp} from './airframe.js?v=frame1';
 const {abs,sin,cos,hypot,PI,min,max,tan,atan,exp}=Math,TAU=2*PI;
 export const halfLane=aspect=>clamp(23.5*aspect,15.5,26);
 export const top=16,bottom=-14.5;
@@ -29,8 +29,8 @@ export function fly(g,x,y,dt,aspect){
   // Same top speed in a diagonal from keyboard or stick; short taps are
   // precise, but a hard reversal immediately catches the other side.
   const length=max(1,hypot(x,y));
-  const speed=[32.8,44.6,33.7][f]*(1+.56*g.boost)*(g.limit?[1.17,1.21,1.13][f]:1);
-  const gain=(g.easy?[16.8,25,20]:[13.9,25,17])[f];
+  const speed=[32.8,44.6,33.7][f]*(g.frame?.move||1)*(1+.56*g.boost)*(g.limit?[1.17,1.21,1.13][f]:1);
+  const gain=(g.easy?[16.8,25,20]:[13.9,25,17])[f]*(g.frame?.move||1);
   const axis=(v,a)=>lerp(v,a,1-exp(-dt*gain*(a*v<0?1.91:!a?1.36:1)));
   g.vx=axis(g.vx,x*speed/length);g.vy=axis(g.vy,y*speed*.80/length);
   let dx=0,dy=0;g.surge=0;
@@ -79,7 +79,7 @@ export function follow(g,cam,ship,act,narrow,quiet){
     +3.3*clamp(1-abs(1-aspect)*2.3)+max(0,.46-aspect)*58;
   const sh=quiet?0:g.shake;
   const wide=clamp((aspect-.50)/1.05);
-  cam.fov=55+min(16,max(0,(1.1-aspect)*30))+inward*3.2+act*4+m*(energy*12+g.surge*2.8);
+  cam.fov=55+(g.frame?.id==='bastion'?3:0)+min(16,max(0,(1.1-aspect)*30))+inward*3.2+act*4+m*(energy*12+g.surge*2.8);
   const yaw=.81*atan(p.x/64)-.018*sx*m;
   const pitch=-.134-.005*lift-.79*atan(p.y/66)+.021*sy*m;
   cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,bank);

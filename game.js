@@ -1,11 +1,12 @@
-import {createCombatRadio} from './combat-radio.js?v=impact1';
-import {pilots,findPilot} from './pilot-roster.js?v=impact1';
-import {clamp,LIVERIES} from './airframe.js';
-import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=impact1';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=impact1';
-import {paint} from './overlay.js?v=impact1';
-import {limitRect} from './overdrive.js?v=impact1';
-import {stageFunnels} from './funnels.js?v=impact1';
+import {frames as frameCatalog,getFrame} from './frames.js?v=frame1';
+import {createCombatRadio} from './combat-radio.js?v=frame1';
+import {pilots,findPilot} from './pilot-roster.js?v=frame1';
+import {clamp,LIVERIES} from './airframe.js?v=frame1';
+import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=frame1';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=frame1';
+import {paint} from './overlay.js?v=frame1';
+import {limitRect} from './overdrive.js?v=frame1';
+import {stageFunnels} from './funnels.js?v=frame1';
 const radio=createCombatRadio(audio,document.getElementById('combatRadio'));
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one
@@ -17,8 +18,10 @@ function placeLimiter(){
 }
 placeLimiter();addEventListener('resize',placeLimiter);
 $('telemetry').hidden=!qa;
-let store={pilotId:'sora',mission:0,score:0,endless:0,rank:'ROOKIE',victories:0,paint:0,mod:0,mute:false,easy:true};
+let store={pilotId:'sora',frameId:'orpheus',mission:0,score:0,endless:0,rank:'ROOKIE',victories:0,paint:0,mod:0,mute:false,easy:true};
 try{Object.assign(store,JSON.parse(localStorage.getItem('astral.flight.v1')||'{}'));}catch{}
+store.frameId=getFrame(store.frameId).id;
+const equipSelected=()=>{g.frame=getFrame(store.frameId);equip(store.paint,g.frame.id);};
 g.easy=store.easy!==false;g.device=canTouch?'touch':'keys';
 const save=()=>{try{localStorage.setItem('astral.flight.v1',JSON.stringify(store));}catch{}};
 const digits=x=>String(x).padStart(7,'0');
@@ -59,6 +62,7 @@ function sync(){
   $('controls').setAttribute('aria-pressed',String(g.easy));
   $('controls').setAttribute('aria-label','操作：'+controlName()+'。押すと切り替え');
   $('tDodge').textContent='回避';
+  $('frameCode').textContent=g.frame.code;$('frameName').textContent=g.frame.name;
   $('home').style.visibility=g.dialog==='hangar'?'hidden':'';
   $('best').textContent=digits(store.mission);$('tier').textContent=store.rank;
   $('sound').classList.toggle('muted',store.mute);audio.mute(store.mute);
@@ -114,6 +118,12 @@ function swapControls(){
   else if(g.dialog==='guide')guide();
 }
 function hangar(){
+  const selected=g.frame;
+  const tiles=frameCatalog.map(f=>{
+    const active=f.id===selected.id;
+    return '<button type="button" data-frame="'+f.id+'" aria-pressed="'+active+'" style="--frame:'+f.accent+'" class="'+(active?'chosen':'')+'"><small>'+f.code+'</small><b>'+f.ja+'</b><span>'+f.role+'</span></button>';
+  }).join('');
+  const preview=['戦闘機','ホバー','人型'].map((f,i)=>'<button type="button" data-preview="'+i+'" aria-pressed="'+(g.form===i)+'" class="'+(g.form===i?'chosen':'')+'">'+f+'</button>').join('');
   const paints=LIVERIES.map((s,i)=>{
     const locked=i===2&&Math.max(store.mission,store.score,store.endless)<18000||i===3&&!store.victories;
     return '<button '+(locked?'disabled ':'')+'data-paint="'+i+'" class="'+(i===store.paint?'chosen':'')+'"><span style="color:#'+s.primary+'">◆</span> '+(locked?i===2?'18,000 pt':'作戦クリア':s.name)+'</button>';
@@ -122,19 +132,21 @@ function hangar(){
     const lock=i===2&&!store.victories;
     return '<button '+(lock?'disabled ':'')+'data-mod="'+i+'" class="'+(i===store.mod?'chosen':'')+'">'+(lock?'作戦クリアで解放':s)+'</button>';
   }).join('');
-  show('hangar',title('AX-17　/　ORPHEUS','機体設定')+'<div class="kicker">COLOR　/　塗装</div><div class="opts">'+paints+'</div><div class="kicker">MODULE　/　装備</div><div class="opts">'+mods+'</div><p>'+['全形態で火力と連射速度を両立。','一斉射の装填時間が16%短縮。単発の威力は低下。','一発の威力を強化。連射速度と装填速度は低下。'][store.mod]+'</p>'+ops([['close','設定を決定']]));
+  show('hangar','<div class="deckTitle">'+title('FLIGHT DECK　/　'+selected.code,'機体選択')+'<button type="button" data-do="close" class="deckDone">決定</button></div>'+'<div class="frameDeck" role="group" aria-label="機体タイプ">'+tiles+'</div>'+
+    '<div class="frameReadout" style="--frame:'+selected.accent+'"><strong>'+selected.name+' <span>耐久 '+selected.hp+'</span></strong><p>'+selected.brief+'</p></div>'+
+    '<div class="previewForms" role="group" aria-label="機体の変形プレビュー">'+preview+'</div>'+'<div class="kicker">COLOR　/　塗装</div><div class="opts">'+paints+'</div><div class="kicker">MODULE　/　装備</div><div class="opts">'+mods+'</div><p>'+['全形態で火力と連射速度を両立。','一斉射の装填時間が16%短縮。単発の威力は低下。','一発の威力を強化。連射速度と装填速度は低下。'][store.mod]+'</p>'+ops([['close','設定を決定']]));
 }
 function result(){
   const won=g.result==='won',timed=g.result==='timed',old=store[g.mode],before=store.victories,top=Math.max(store.mission,store.score,store.endless);
-  const bonus=won?Math.round(g.hp*130+Math.max(0,130-g.time)*113):0;
+  const bonus=won?Math.round(g.hp/g.maxHP*13000+Math.max(0,130-g.time)*113):0;
   g.score+=bonus;
-  const rank=won?(g.score>=132000&&g.hp>=42?'S':g.score>=94000?'A':'B'):g.score>=130000?'A':g.score>=65000?'B':'C';
+  const rank=won?(g.score>=132000&&g.hp/g.maxHP>=.42?'S':g.score>=94000?'A':'B'):g.score>=130000?'A':g.score>=65000?'B':'C';
   if(won){store.victories++;if(store.rank==='ROOKIE'||rank<store.rank)store.rank=rank;}
   store[g.mode]=Math.max(old,g.score);save();
   audio.engine(0,false);audio.music(won||timed?'victory':'defeat');audio.play(won||timed?'victory':'defeat');
   let unlocks=[];if(g.score>=18000&&top<18000)unlocks.push('ALCYONE');if(won&&!before)unlocks.push('CRIMSON','高出力コア');
   show('result','<span class="medal">'+rank+'</span>'+title(labelMode(g.mode)+' / RESULT',won?'MISSION CLEAR':timed?'TIME UP':g.mode==='endless'?'SURVIVAL END':'MISSION FAILED')+
-    row(g.score>old?'NEW RECORD':'SCORE',digits(g.score))+row('ベストスコア',digits(store[g.mode]))+row('撃破 / 最大チェイン',g.kills+' / '+g.maxCombo)+
+    row(g.score>old?'NEW RECORD':'SCORE',digits(g.score))+row('ベストスコア',digits(store[g.mode]))+row('機体',g.frame.code+' '+g.frame.ja)+row('撃破 / 最大チェイン',g.kills+' / '+g.maxCombo)+
     row('リミッター解除 / アイテム',g.limitUses+' 回 / '+(g.horde?.grabbed||0)+' 個')+
     row('作戦時間 / 一斉射',Math.floor(g.time)+' 秒 / '+g.salvos+' 回')+row('回避 / ジャスト回避',g.dodges+' 回 / '+g.justs+' 回')+(won?row('時間・耐久ボーナス','+'+bonus):'')+
     (unlocks.length?'<p>解放：'+unlocks.join(' ／ ')+'</p>':'')+ops([['retry','もう一度出撃'],['back','タイトルへ']]));
@@ -186,7 +198,18 @@ document.addEventListener('click',async e=>{
   if(d.mode)start(d.mode);
   if(d.form!=null&&!g.dialog)changeForm(+d.form);
   if(d.do)command(d.do);
-  if(d.paint!=null){store.paint=+d.paint;equip(store.paint);save();hangar();}
+  if(d.frame&&g.menu&&g.dialog==='hangar'){
+    store.frameId=getFrame(d.frame).id;equipSelected();save();hangar();
+    pane.querySelector('[data-frame="'+store.frameId+'"]')?.focus({preventScroll:true});
+  }
+  if(d.preview!=null&&g.menu&&g.dialog==='hangar'){
+    changeForm(+d.preview);
+    pane.querySelectorAll('[data-preview]').forEach(el=>{
+      const on=+el.dataset.preview===g.form;
+      el.classList.toggle('chosen',on);el.setAttribute('aria-pressed',String(on));
+    });
+  }
+  if(d.paint!=null){store.paint=+d.paint;equipSelected();save();hangar();}
   if(d.mod!=null){store.mod=g.mod=+d.mod;save();hangar();}
   switch(b.id){
     case 'hanger':hangar();break;
@@ -293,10 +316,10 @@ function frame(now){
     const hint=g.danger?'回避！':g.rollCD>0?g.rollCD.toFixed(1)+' s':'回避';
     if($('tDodge').textContent!==hint)$('tDodge').textContent=hint;
   }
-  if(qa)$('telemetry').textContent=[graphics,Math.round(fps)+'fps',g.dialog||(g.menu?'title':g.phase),g.mode,g.easy?'easy':'manual','t:'+g.time.toFixed(1),'f:'+g.morph.toFixed(2),'x:'+g.p?.x.toFixed(2),'y:'+g.p?.y.toFixed(2),'hp:'+g.hp,'score:'+g.score,'wave:'+g.wave,'locks:'+g.lockCount,'salvos:'+g.salvos,'shots:'+g.shots?.length,'kills:'+g.kills,'dodge:'+g.dodges,'just:'+g.justs,'enemy:'+g.raid?.flying,'peak:'+g.raidPeak,'danger:'+Number(!!g.danger),'parts:'+g.boss?.parts.filter(p=>p.alive).length,'core:'+g.boss?.core?.hp.toFixed(0),
+  if(qa)$('telemetry').textContent=[graphics,Math.round(fps)+'fps',g.dialog||(g.menu?'title':g.phase),g.mode,g.easy?'easy':'manual','t:'+g.time.toFixed(1),'f:'+g.morph.toFixed(2),'x:'+g.p?.x.toFixed(2),'y:'+g.p?.y.toFixed(2),'hp:'+g.hp+'/'+g.maxHP,'frame:'+g.frame.id,'score:'+g.score,'wave:'+g.wave,'locks:'+g.lockCount,'salvos:'+g.salvos,'shots:'+g.shots?.length,'kills:'+g.kills,'dodge:'+g.dodges,'just:'+g.justs,'enemy:'+g.raid?.flying,'peak:'+g.raidPeak,'danger:'+Number(!!g.danger),'parts:'+g.boss?.parts.filter(p=>p.alive).length,'core:'+g.boss?.core?.hp.toFixed(0),
     'od:'+Math.floor(g.od),'limit:'+g.limit.toFixed(1),'limitUses:'+g.limitUses,'loot:'+(g.horde?.drops?.length||0),'grabbed:'+(g.horde?.grabbed||0),'lv:'+(g.horde?.lv||0),'star:'+(g.horde?.fan||0).toFixed(1),'fans:'+(g.horde?.fanBursts||0),'novas:'+(g.horde?.novaBursts||0),
     'actors:'+g.actors.length,'visible:'+g.actors.filter(e=>e.inView).length,'pods:'+g.funnels?.count,'rays:'+g.funnels?.shots,'rings:'+g.funnels?.casts,'ripostes:'+g.funnels?.counters,
     'fx:'+fxTier,'ms:'+Math.round(beforeScene-inside)+'/'+Math.round(beforeHud-beforeScene)+'/'+Math.round(performance.now()-beforeHud)].join(' ').replaceAll('undefined','–');
   requestAnimationFrame(frame);
 }
-equip(store.paint);g.mod=store.mod;home();sync();prepare(g);requestAnimationFrame(frame);
+equipSelected();g.mod=store.mod;home();sync();prepare(g);requestAnimationFrame(frame);

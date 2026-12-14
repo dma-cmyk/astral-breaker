@@ -1,11 +1,11 @@
-import {V,clamp,lerp} from './airframe.js';
-import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier,reducedMotion} from './view.js?v=impact1';
-import {forms,guns} from './battle.js?v=impact1';
-import {drawHostiles,hostileTell,hostileMarker,roleCue} from './hostiles.js?v=impact1';
-import {drawFunnels,RADIUS} from './funnels.js?v=impact1';
-import {drawHorde} from './horde.js?v=impact1';
-import {drawStarbreak,starbreakHud} from './starbreak.js?v=impact1';
-import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=impact1';
+import {V,clamp,lerp} from './airframe.js?v=frame1';
+import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier,reducedMotion} from './view.js?v=frame1';
+import {forms,guns} from './battle.js?v=frame1';
+import {drawHostiles,hostileTell,hostileMarker,roleCue} from './hostiles.js?v=frame1';
+import {drawFunnels,RADIUS} from './funnels.js?v=frame1';
+import {drawHorde} from './horde.js?v=frame1';
+import {drawStarbreak,starbreakHud} from './starbreak.js?v=frame1';
+import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=frame1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){
@@ -269,8 +269,8 @@ function effects(g){
     const k=s.age/s.max,beam=s.beam;
     const p=project(beam?s.src:s.src.clone().lerp(s.dest,clamp(k*1.41-.42))),q=project(beam?s.dest:s.src.clone().lerp(s.dest,clamp(k*1.41+.27)));
     if(p.d<.4||q.d<.4)continue;
-    const w=(beam?10.4:4.1)*U*(1-k*.72);
-    const color=ignited(g)?gold:cyan;
+    const w=(beam?10.4:4.1)*U*(1-k*.72)*(s.frame==='bastion'?1.45:s.frame==='kestrel'?.82:1);
+    const color=ignited(g)?gold:s.frame==='bastion'?'#ffc680':s.frame==='kestrel'?'#8dffbc':cyan;
     line(c,p.x,p.y,q.x,q.y,ignited(g)?'#f69923cc':beam?'#0394ffbd':'#00c0ff90',w*2);line(c,p.x,p.y,q.x,q.y,color,w);line(c,p.x,p.y,q.x,q.y,'#fff',w*.48);
     glow(p.x,p.y,w*5.87,color,.93);glow(q.x,q.y,w*4.3,white,.74);
   }
@@ -302,9 +302,9 @@ function effects(g){
     for(let j=0;j<4;j++)ring(c,0,0,min(284*U,q.s*(8.9-j*.353)),['#06afffab','#0ac6ff','#73fbff','#fff'][j],(21-j*5)*U,a-1.54,a+1.1);c.restore();
   }
   if(g.flash>0){c.fillStyle='rgba(211,248,255,'+clamp(g.flash*1.37)+')';c.fillRect(0,0,W,H);}
-  if(g.hit>.01||g.hp<27){
+  if(g.hit>.01||g.hp<g.maxHP*.27){
     const j=c.createRadialGradient(W*.5,H*.5,H*.21,W*.5,H*.5,max(W,H)*.6);
-    j.addColorStop(0,'#ff124300');j.addColorStop(1,'#ff1547');c.globalAlpha=clamp(g.hit*2.35+(g.hp<27?.17+.081*sin(t*5):0));c.fillStyle=j;c.fillRect(0,0,W,H);c.globalAlpha=1;
+    j.addColorStop(0,'#ff124300');j.addColorStop(1,'#ff1547');c.globalAlpha=clamp(g.hit*2.35+(g.hp<g.maxHP*.27?.17+.081*sin(t*5):0));c.fillStyle=j;c.fillRect(0,0,W,H);c.globalAlpha=1;
   }
 }
 function label(t,x,y,size,col=white,align='left',edge=false,italic=false){
@@ -403,13 +403,13 @@ function lower(g){
   plate(r,y,w,(small?54:87)*u,'#021834df',g.salvoCD?white:gold);
   const dx=12*u;
   if(small){
-    label('HP '+g.hp,x+dx,y+15*u,15);label('EN  '+Math.floor(g.energy),x+w-dx,y+15*u,14,cyan,'right');
-    gauge(x+dx,y+26*u,w-2*dx,9*u,g.hp*.01,g.hp<27?red:cyan,10);gauge(x+dx,y+40*u,w-2*dx,5*u,g.energy*.01,gold,6);
+    label('HP '+g.hp+'/'+g.maxHP,x+dx,y+15*u,15);label('EN  '+Math.floor(g.energy),x+w-dx,y+15*u,14,cyan,'right');
+    gauge(x+dx,y+26*u,w-2*dx,9*u,g.hp/g.maxHP,g.hp<g.maxHP*.27?red:cyan,10);gauge(x+dx,y+40*u,w-2*dx,5*u,g.energy*.01,gold,6);
     label('LOCK  '+pad(g.lockCount),r+dx,y+15*u,14,cyan);label(g.salvoCD>0?g.salvoCD.toFixed(1)+' s':'READY',r+w-dx,y+15*u,14,gold,'right');
     gauge(r+dx,y+29*u,w-2*dx,9*u,1-g.salvoCD/g.salvoMax,gold,12);
   } else {
-    label('ARMOR',x+dx,y+19*u,15,cyan);label(g.hp+' / 100',x+w-dx,y+18*u,20,white,'right');
-    gauge(x+dx,y+33*u,w-2*dx,12*u,g.hp*.01,g.hp<27?red:cyan,10);
+    label('ARMOR',x+dx,y+19*u,15,cyan);label(g.hp+' / '+g.maxHP,x+w-dx,y+18*u,20,white,'right');
+    gauge(x+dx,y+33*u,w-2*dx,12*u,g.hp/g.maxHP,g.hp<g.maxHP*.27?red:cyan,10);
     label('BOOST',x+dx,y+65*u,14,gold);gauge(x+73*u,y+61*u,w-90*u,8*u,g.energy*.01,gold,8);
     label((g.easy?'AUTO    ':'Z    ')+guns[g.form],r+dx,y+19*u,16,cyan);label('∞',r+w-dx,y+18*u,23,white,'right');
     label(g.easy?'自動一斉射':'X    MULTI LOCK',r+dx,y+47*u,16,gold);

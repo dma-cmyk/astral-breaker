@@ -1,9 +1,10 @@
 // Project a world-space scene once for both the GPU rendering and the HUD.
-import {specialModels} from './hostile-art.js?v=impact1';
+import {getFrame} from './frames.js?v=frame1';
+import {specialModels} from './hostile-art.js?v=frame1';
 import {rasterizer} from './cpu.js';
-import {follow} from './flight.js?v=impact1';
+import {follow} from './flight.js?v=frame1';
 import * as T from './three.module.js';
-import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js';
+import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js?v=frame1';
 export const $=id=>document.getElementById(id), app=$('app');
 export const sky=$('sky').getContext('2d');
 const world=$('world'), clouds=new Image();
@@ -62,10 +63,11 @@ export const podLayer=new T.Group();
 scene.add(podLayer);
 const cache=new Map();
 export let ship=null;
-export function equip(n){
+export function equip(n,id){
+  const f=getFrame(id), key=f.id+":"+n;
   if(ship)scene.remove(ship.root);
-  if(!cache.has(n))cache.set(n,buildFrame(n));
-  ship=cache.get(n);scene.add(ship.root);ship.mat.uniforms.flash.value=0;
+  if(!cache.has(key))cache.set(key,buildFrame(n,f.id));
+  ship=cache.get(key);scene.add(ship.root);ship.mat.uniforms.flash.value=0;
 }
 equip(0);
 // Extra wingmen use a compact delta silhouette; most of these craft occupy

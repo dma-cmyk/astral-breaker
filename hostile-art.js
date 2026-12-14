@@ -1,6 +1,6 @@
 // Cel-shaded special flights. Each variant is a single shared mesh just like
 // the original drones, including on the game's CPU fallback.
-import {Hull,node} from './airframe.js';
+import {Hull,node} from './airframe.js?v=frame1';
 const ink='101227',dark='222443',slate='445074',bone='e4d9ff',white='ffffff';
 const {cos,sin,PI}=Math;
 const prism=(z,r,x=0,y=0,n=6)=>Array.from({length:n},(_,i)=>[x+r*cos(i*PI*2/n),y+r*sin(i*PI*2/n),z]);

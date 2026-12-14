@@ -1,5 +1,5 @@
-import {findPilot} from './pilot-roster.js?v=impact1';
-import {CUT_SECONDS} from './overdrive-cue.js?v=impact1';
+import {findPilot} from './pilot-roster.js?v=frame1';
+import {CUT_SECONDS} from './overdrive-cue.js?v=frame1';
 const releaseSeconds=10;
 const keys=['launch','incoming','boss','hit','panic'];
 const lines={
@@ -46,8 +46,9 @@ export function createCombatRadio(audio,plate){
     if(!s.boss)s.bossDue=-1;
     if(s.active&&t>=s.active.end)stop();
     if(g.limit>releaseSeconds-CUT_SECONDS){stop();return;}
-    const panicThreat=(damage>0&&g.hp<=38&&prevHP>38)||
-      (g.hp<=62&&g.danger&&g.raid?.n>=42&&(damage>0||g.hp<=42));
+    const hpScale=(g.maxHP||100)/100;
+    const panicThreat=(damage>0&&g.hp<=38*hpScale&&prevHP>38*hpScale)||
+      (g.hp<=62*hpScale&&g.danger&&g.raid?.n>=42&&(damage>0||g.hp<=42*hpScale));
     if(!s.panic&&t>2.2&&panicThreat){
       s.panic=true;s.hitAt=t;s.incomingAt=t;s.ready=false;speak('panic',t);return;
     }

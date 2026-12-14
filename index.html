@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23071734' d='M0 0H100V100H0Z'/%3E%3Cpath fill='white' d='M7 85L64 15H80L64 85H49L53 65H36L22 85ZM47 52H57L61 35Z' fill-rule='evenodd'/%3E%3Cpath fill='%23ff3550' d='M75 72L93 46L86 74Z'/%3E%3C/svg%3E">
 <link rel="preload" href="clouds.webp" as="image"><link rel="preload" href="ChakraPetch-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="overdrive-pilot.webp" as="image">
-<link rel="stylesheet" href="game.css?v=impact1">
-<link rel="stylesheet" href="combat-radio.css?v=impact1">
+<link rel="stylesheet" href="game.css?v=frame1">
+<link rel="stylesheet" href="combat-radio.css?v=frame1">
 </head>
 <body>
 <main id="app" class="home">
@@ -52,7 +52,7 @@
 <button class="mode primary" data-mode="mission"><i></i><span>作戦開始</span><b>MISSION 01</b><kbd>ENTER</kbd></button>
 <button class="mode" data-mode="score"><i></i><span>スコアアタック</span><b>90 SEC</b></button>
 <button class="mode" data-mode="endless"><i></i><span>エンドレス</span><b>SURVIVAL</b></button>
-<button class="mode" id="hanger"><i></i><span>機体設定</span><b>HANGAR</b></button>
+<button class="mode" id="hanger"><i></i><span>機体選択</span><b>HANGAR</b></button>
 </nav>
 <section id="pilotDeck" aria-labelledby="pilotLabel">
 <div class="pilotHeading"><span id="pilotLabel">パイロット選択</span><small aria-hidden="true">◀　PILOT　▶</small></div>
@@ -60,7 +60,7 @@
 </section>
 </section>
 <section class="forms" aria-label="機体プレビュー">
-<div class="serial"><span></span><b>AX-17</b><strong>ORPHEUS</strong><i></i></div>
+<div class="serial"><span></span><b id="frameCode">AX-17</b><strong id="frameName">ORPHEUS</strong><i></i></div>
 <div class="switches"><button data-form="0" class="on"><em>1</em>FIGHTER</button><button data-form="1"><em>2</em>HOVER</button><button data-form="2"><em>3</em>MECH</button></div>
 <div class="previewHint">機体をドラッグで回転</div>
 </section>
@@ -77,5 +77,5 @@
 <div id="modal" hidden><section id="pane" role="dialog" aria-modal="true"></section></div>
 <div id="telemetry" hidden></div><div id="notice" hidden></div>
 </main>
-<script type="module" src="game.js?v=impact1"></script>
+<script type="module" src="game.js?v=frame1"></script>
 </body></html>

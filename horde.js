@@ -1,8 +1,8 @@
 // Reinforcement flights + every-mode salvage. No independent scheduler, listeners or
 // cached game references: pause, retry and home are controlled by battle.js.
-import {V,clamp,ease} from './airframe.js';
-import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js?v=impact1';
-import {halfLane,top,bottom} from './flight.js?v=impact1';
+import {V,clamp,ease} from './airframe.js?v=frame1';
+import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js?v=frame1';
+import {halfLane,top,bottom} from './flight.js?v=frame1';
 const {min,max,sin,cos,PI}=Math, TAU=2*PI;
 const colors=['#55eaff','#ffce45','#c998ff','#57ffa8','#f0a5ff','#98ffec'];
 const labels=['EXP','速射','吸引','修理','スターシャワー','ノヴァリング'];
@@ -129,7 +129,7 @@ function collect(g,s,d,audio){
       note(s,'ノヴァリング',5);
       audio.play('ready',{gain:.76,pitch:-1});
     }else{
-      const recovered=min(100-g.hp,8);g.hp+=recovered;
+      const recovered=min(g.maxHP-g.hp,8);g.hp+=recovered;
       if(recovered)note(s,'HP  +'+recovered,3);
       else {g.score+=320;note(s,'満タン  +500',3);}
     }

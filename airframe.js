@@ -100,7 +100,8 @@ function starMark(h,s,x,z,y,c){
   h.panel(P([[-.29,-.12],[0,-.28],[.29,-.12],[.29,-.04],[0,-.18],[-.29,-.04]]),y,c);
   h.panel(P([[-.11,-.08],[0,-.14],[.11,-.08],[0,.18]]),y+.002,c);
 }
-export function buildFrame(livery=0){
+export function buildFrame(livery=0,id='orpheus'){
+  const light=id==='kestrel',heavy=id==='bastion';
   const scheme=LIVERIES[livery],{primary:w,mid:g,trim:r,deep:b,glass,led}=scheme;
   const root=node(), body=node(root), neck=node(body), cockpit=node(body,0,.12,-.72);
   const mat=makePaint(0);
@@ -120,6 +121,20 @@ export function buildFrame(livery=0){
     h.section([[-.81,.29,.19,-.37,s*.62],[-.53,.29,.22,-.37,s*.62],[.52,.26,.23,-.33,s*.65]],ink);
     h.box(s*.58,-.36,-.83,.33,.115,.09,led,.2,1);
     h.section([[-.55,.24,.15,.07,s*.68],[-.16,.29,.3,.14,s*.70],[.7,.29,.25,.13,s*.74]],g);
+  }
+  if(light){
+    for(const s of [-1,1]){
+      h.plate([[s*.39,-.78],[s*1.49,-1.66],[s*1.32,-.72],[s*.48,-.09]],.15,.103,w,b);
+      h.panel([[s*.48,-.73],[s*1.41,-1.58],[s*1.26,-.77],[s*.55,-.56]],.193,r);
+    }
+  }
+  if(heavy){
+    h.section([[-1.43,.6,.24,.42],[-.95,1.16,.27,.49],[1.68,1.17,.3,.49],[2.48,.78,.18,.41]],[g,w,b,ink,b,ink,g,w]);
+    for(const s of [-1,1]){
+      h.box(s*.66,.78,.4,.52,.11,1.46,b);
+      for(let i=0;i<5;i++)h.box(s*.66,.849,-.23+i*.28,.39,.038,.11,i%2?g:steel);
+      h.box(s*.98,.61,1.29,.09,.098,.52,led,.15,1);
+    }
   }
   h.build(body,mat);
   h=new Hull();
@@ -159,6 +174,30 @@ export function buildFrame(livery=0){
     let wing=node(body,s*1.08,.19,.072), tail=node(wing,s*.40,.22,1.58);
     const P=a=>a.map(([x,z,y=0])=>[s*x,z,y]);
     h=new Hull();
+    if(light){
+      // Narrow swept-forward blades with a cut-out trailing notch.
+      h.plate(P([[0,-.9],[.83,-.92],[4.33,-2.25],[3.88,-1.40],[1.83,.72],[.71,1.42],[0,1.12]]),.052,.132,w,b);
+      h.panel(P([[.11,-.79],[1.10,-.89],[4.28,-2.20],[3.86,-1.47],[1.35,-.40]]),.102,r);
+      h.panel(P([[.12,-.51],[1,-.52],[3.64,-1.42],[1.47,.57],[.16,1.03]]),.114,g);
+      h.panel(P([[.12,-.39],[.82,-.32],[1.85,-.66],[1.16,.32],[.16,.74]]),.125,b);
+      h.box(s*3.22,.094,-1.41,.646,.075,.172,led,.17,1);
+      h.section([[.02,.15,.16,-.156,s*1.22],[.89,.201,.205,-.156,s*1.22],[1.56,.157,.17,-.14,s*1.22]],ink);
+      h.tube(s*1.22,-.132,1.56,.139,.143,.066,led,9,1);
+    }else if(heavy){
+      // Rectangular assault wings, two armored missile cassettes, vents and rails.
+      h.plate(P([[0,-1.34],[3.35,-1.10],[4.02,-.21],[4.02,1.54],[3.50,1.84],[.20,2.10],[0,1.7]]),.17,.42,w,b);
+      h.panel(P([[.24,-1.21],[3.19,-.99],[3.68,-.21],[3.61,.27],[.35,.15]]),.224,g);
+      h.panel(P([[.16,.45],[3.89,.59],[3.92,1.53],[3.51,1.77],[.37,1.95]]),.225,b);
+      h.panel(P([[3.42,-.62],[3.83,-.13],[3.85,1.51],[3.53,1.66]]),.238,r);
+      for(const x of [1.49,2.66]){
+        h.section([[-1.49,.38,.32,-.212,s*x],[-.88,.57,.40,-.231,s*x],[1.15,.56,.40,-.231,s*x],[1.57,.37,.28,-.21,s*x]],[g,w,w,b,ink,b,w,g]);
+        h.box(s*x,-.198,-1.457,.68,.47,.105,ink,.12);
+        for(const y of [-.33,-.11])for(const k of [-.20,0,.20])
+          h.tube(s*(x+k),y,-1.532,.069,.083,.045,led,7,1);
+        for(let i=0;i<4;i++)h.box(s*x,.35,.35+i*.273,.76,.084,.13,i%2?w:steel);
+      }
+      h.box(s*3.93,.141,.92,.130,.111,.54,led,.2,1);
+    }else{
     const wingShape=P([[.02,-1.35],[.6,-1.18],[4.41,1.05],[4.57,1.68],[2.49,1.48],[1.17,1.85],[.02,2.00]]);
     h.plate(wingShape,.055,.201,w,ink,.12);
     h.panel(P([[.14,-1.22],[.61,-1.12],[1.86,-.362],[1.32,.955],[.13,1.52]]),.096,g);
@@ -180,8 +219,9 @@ export function buildFrame(livery=0){
       h.box(x,-.183,.65+i*.30,.19,.24,1.06,b);
       h.tube(x,-.308,.59+i*.315,.118,.118,1.45,g,7).tube(x,-.308,-.278+i*.315,.021,.12,.311,r,7).tube(x,-.308,1.306+i*.315,.132,.108,.218,ink,7);
     }
+    }
     h.build(wing,mat);
-    const tip=node(wing,s*4.395,.103,1.35);wingtips.push(tip);
+    const tip=node(wing,s*(light?4.23:heavy?3.94:4.395),heavy?.168:.103,light?-2.16:heavy?1.51:1.35);wingtips.push(tip);
     h=new Hull();
     h.fin([[.02,-.78],[.32,-.38],[1.57,.85],[1.73,1.30],[1.58,1.48],[.01,.96]],0,.154,b,ink);
     h.fin([[.22,-.28],[1.49,.93],[1.41,1.22],[.22,.785]],0,.176,g,g);
@@ -231,6 +271,15 @@ export function buildFrame(livery=0){
     h.section([[-.341,.32,.131,-.184],[-.013,.524,.213,-.237],[.37,.461,.175,-.229],[.622,.322,.122,-.165]],[g,b,b,g,w,w,g,b]);
     h.box(s*.363,-.143,.006,.351,.517,.511,w).box(s*.49,-.173,.178,.107,.362,.167,r);
     h.box(s*.517,.018,.362,.12,.174,.353,b).box(s*.53,.041,.413,.13,.085,.108,led,.1,1);
+    if(light){
+      h.fin([[.21,-.56],[.76,-.38],[1.00,.11],[.55,.63],[.18,.45]],s*.27,.12,r,w);
+      h.fin([[.34,-.23],[.79,-.16],[.56,.24],[.29,.40]],s*.34,.08,g,b);
+    }
+    if(heavy){
+      h.section([[-.69,.34,.23,.27],[-.39,.62,.37,.29],[.56,.67,.34,.29],[.96,.39,.23,.25]],[r,w,g,b,b,g,w,r]);
+      h.box(0,.655,.16,.84,.118,.62,ink);
+      for(let i=0;i<4;i++)h.box(0,.73,-.081+i*.126,.69,.041,.055,i%2?g:led,.1,.2);
+    }
     h.build(shoulder,mat);
     h=new Hull();
     h.section([[-.112,.227,.213,0],[.21,.332,.302,.01],[.917,.256,.241,0]],[w,g,b,ink,shadow,b,g,w]);
@@ -251,7 +300,7 @@ export function buildFrame(livery=0){
     const m=ease(clamp(a-1)), v=ease(clamp(a)), k=.5*v+.5*m;
     body.rotation.x=lerp(0,-.16,m);
     cockpit.rotation.x=-.093*v-1.26*m;cockpit.position.y=.13+.417*m;cockpit.position.z=-.72+.16*m;
-    cockpit.scale.set(1-.18*m,1-.16*m,1-.11*v-.528*m);
+    cockpit.scale.set((1-.18*m)*(light?.78:heavy?1.21:1),(1-.16*m)*(light?.86:heavy?1.13:1),(1-.11*v-.528*m)*(light?1.18:heavy?.84:1));
     neck.position.set(0,.037+.898*m,-.173-.16*m);
     neck.scale.setScalar(.105+.965*m);
     for(let {s,wing,tail,hip,shin,ankle,foot,shoulder,elbow} of parts){
@@ -259,11 +308,13 @@ export function buildFrame(livery=0){
       wing.rotation.order='YXZ';wing.rotation.y=-s*(.024+.027*v+.453*m);
       wing.rotation.z=s*(-.016+.068*v-.766*m);wing.rotation.x=.103*m;
       wing.scale.setScalar(1-.21*m);tail.rotation.z=-s*(.352-.128*v-.26*m);
+      tail.scale.set(light?.72:heavy?1.16:1,light?1.24:heavy?.72:1,light?1.11:1);
       hip.position.set(s*(1.057-.226*m),-.064-.309*v-.364*m,.088-.067*v+.10*m);
       hip.rotation.order='YXZ';hip.rotation.y=s*(.035+.309*v-.279*m);
       hip.rotation.x=1.448*v+.443*m+.051*sin(bend*4+s)*v;
       hip.rotation.z=s*(.169*v+.138*m);
       shin.rotation.x=-1.168*v+.536*m;ankle.rotation.x=.321*v-.156*m;
+      shin.scale.set(light?.85:heavy?1.23:1,light?.85:heavy?1.13:1,1);
       foot.scale.setScalar(.06+.817*v+.188*m);foot.position.y=.03+.26*v;
       shoulder.position.set(s*(1.687+.192*v-.326*m),-.244+.337*v+.452*m,-.282-.264*v+.27*m);
       shoulder.rotation.order='ZXY';
@@ -273,7 +324,7 @@ export function buildFrame(livery=0){
     }
   }
   transform(0);
-  return {root,body,mat,scheme,nozzles,wingtips,vents,handles,transform,parts};
+  return {id,root,body,mat,scheme,nozzles,wingtips,vents,handles,transform,parts};
 }
 // Cross-section geometry for the opposing 'Lattice' drones.
 export function buildDrone(type=0,mat=standard){
