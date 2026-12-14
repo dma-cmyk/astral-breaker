@@ -1,8 +1,8 @@
 // AX-17 / Aster & Erebos / Thorn. These are arcade companions: the game
 // clock controls their entrance, volley, counter and retreat. No extra input.
 import {V,Hull,node,near,clamp,lerp,ease} from './airframe.js';
-import {W,H,unit as U,narrow,fx as c,project,fromScreen,ship,fxTier,reducedMotion,podLayer} from './view.js?v=funnel1';
-import {RELEASE_AT} from './overdrive-cue.js?v=funnel1';
+import {W,H,unit as U,narrow,fx as c,project,fromScreen,ship,fxTier,reducedMotion,podLayer} from './view.js?v=impact1';
+import {RELEASE_AT} from './overdrive-cue.js?v=impact1';
 const {min,max,sin,cos,PI,atan2}=Math,TAU=PI*2;
 const LOCK=.73,STRIKE=1.91,END=2.73;
 export const RADIUS=2.5;

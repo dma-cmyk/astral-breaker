@@ -1,5 +1,7 @@
 // Project a world-space scene once for both the GPU rendering and the HUD.
+import {specialModels} from './hostile-art.js?v=impact1';
 import {rasterizer} from './cpu.js';
+import {follow} from './flight.js?v=impact1';
 import * as T from './three.module.js';
 import {V,Hull,node,clamp,lerp,ease,buildFrame,buildDrone,buildCity,buildCarrier,makePaint} from './airframe.js';
 export const $=id=>document.getElementById(id), app=$('app');
@@ -87,7 +89,7 @@ function escort(elite){
   }
   h.build(root);return root;
 }
-const prototypes=[...[0,1,2].map(i=>buildDrone(i)),escort(false),escort(true)];
+const prototypes=[...[0,1,2].map(i=>buildDrone(i)),escort(false),escort(true),...specialModels()];
 const recycle=prototypes.map(()=>[]);
 export function newDrone(i) {
   let m=recycle[i].pop();
@@ -133,19 +135,7 @@ export function prepare(g){
     towns.forEach(m=>m.visible=false);
   } else {
     if(camera.view?.enabled)camera.clearViewOffset();
-    const sh=g.shake,v=g.glide,roll=v?-ease(v.k)*Math.PI*2*v.sx:0;
-    const surge=g.surge,swing=v?Math.sin(Math.PI*2*v.k)*surge:0;
-    s.position.set(p.x+act*g.slashVec.x,p.y+.071*Math.sin(6*t)+act*g.slashVec.y,act*g.slashVec.z-surge*2.1);
-    s.rotation.order='YXZ';
-    s.rotation.set(.086+g.vy*.009+.036*Math.sin(3*t)-act*.17+(v?v.sy*swing*(v.tall?.49:.29):0),
-      -.011*g.vx+act*1.2-(v?v.sx*swing*.37:0),-g.vx*(F===0?.021:.0115)+roll+act*.46);
-    const lift=clamp(g.morph),fov=55+g.boost*13+act*6+surge*10+Math.min(14,Math.max(0,(1.1-camera.aspect)*28));
-    const adjust=narrow?Math.min(10,(1-camera.aspect)*14):0;
-    camera.fov=fov;
-    camera.position.set(p.x*(narrow?.86:.721)+sh*(Math.random()-.5)-(v?v.ox*surge*(narrow?.13:.29):0),
-      p.y*.823+5.2-lift*.11+adjust*.24+sh*(Math.random()-.5)-(v?v.oy*surge*.26:0),
-      16.15+lift*1.17+clamp(g.morph-1)*1.39+adjust+g.boost*.5+surge*2.32);
-    camera.rotation.order='YXZ';camera.rotation.set(-.139-.0018*g.vy-.009*lift+.033*g.boost,-.0018*g.vx,.0021*g.vx+g.sign*surge*.076);
+    follow(g,camera,s,act,narrow,reducedMotion.matches);
     towns.forEach((m,i)=>{
       const z=-320+((g.dist*.51+i*104+84)%411);
       m.visible=z<-4&&z>-275;m.position.set((i%2?1:-1)*(61+22*(i>1)),-34-12*(i%2),z);
@@ -156,18 +146,23 @@ export function prepare(g){
 }
 function paintSky(g){
   const m=g.menu,b=g.boost||0,t=g.time;
-  const zoom=1.21+.062*b+(m?0:.073*g.surge),sw=Math.max(W,H*1.777)*zoom,sh=sw/1.777;
-  const kx=m?Math.sin(t*.34)*W*.01:-g.p.x*W*.0014;
-  const ky=m?Math.sin(t*.58)*H*.012:-H*.048+g.p.y*H*.0023;
-  sky.save();sky.translate(W/2+kx,H/2+ky);sky.rotate(m?-.022+.008*Math.sin(t*.3):.0021*g.vx+g.sign*g.surge*.076);
+  const calm=reducedMotion.matches,bank=m?-.022+.008*Math.sin(t*.3):g.flight?.bank||0;
+  const sway=m?0:calm?.25:1;
+  const kx=m?Math.sin(t*.34)*W*.01:(-g.p.x*.0028-(g.flight?.x||0)*.013)*W*sway;
+  const ky=m?Math.sin(t*.58)*H*.012:H*(-.048+(g.p.y*.006+(g.flight?.y||0)*.025)*sway);
+  // Pad the rotated skyline so even ultrawide banks never show seams.
+  const w=W+2*Math.abs(kx),h=H+2*Math.abs(ky),sin=Math.abs(Math.sin(bank)),cos=Math.abs(Math.cos(bank));
+  const zoom=1.23+.048*b*sway+(m?0:.043*g.surge*sway);
+  const sw=Math.max(W*zoom,H*1.777*zoom,w*cos+h*sin,(h*cos+w*sin)*1.777)+2,sh=sw/1.777;
+  sky.save();sky.translate(W/2+kx,H/2+ky);sky.rotate(bank);
   if(clouds.naturalWidth)sky.drawImage(clouds,-sw/2,-sh/2,sw,sh);
   else{const gr=sky.createLinearGradient(0,-H/2,0,H/2);gr.addColorStop(0,'#0754a9');gr.addColorStop(.6,'#5fc5ff');gr.addColorStop(1,'#e2f9ff');sky.fillStyle=gr;sky.fillRect(-sw/2,-sh/2,sw,sh);}
   sky.restore();
-  if(!m)drawRush(g);
+  if(!m&&!reducedMotion.matches)drawRush(g);
 }
 const shreds=Array.from({length:115},()=>[Math.random(),Math.random()*6.283,.2+Math.random()*.9,.23+Math.random()*.66]);
 function drawRush(g){
-  const rush=Math.min(1.35,g.boost+g.slash+g.surge+(g.limit&&!reducedMotion.matches?.32:0)),spd=g.dist*.014,ox=W*.50-g.vx*1.52,oy=H*.363+g.vy*.6;
+  const rush=Math.min(1.35,g.boost+g.slash+g.surge+(g.flight?.rush||0)*.48+(g.limit&&!reducedMotion.matches?.32:0)),spd=g.dist*.014,ox=W*(.50-(g.flight?.x||0)*.104),oy=H*(.363+(g.flight?.y||0)*.087);
   sky.save();sky.strokeStyle='#fff';sky.lineCap='round';
   for(let i=0;i<shreds.length;i+=1+fxTier){
     const [z,a,b,k]=shreds[i];

@@ -1,11 +1,11 @@
-import {createCombatRadio} from './combat-radio.js?v=funnel1';
-import {pilots,findPilot} from './pilot-roster.js?v=funnel1';
+import {createCombatRadio} from './combat-radio.js?v=impact1';
+import {pilots,findPilot} from './pilot-roster.js?v=impact1';
 import {clamp,LIVERIES} from './airframe.js';
-import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=funnel1';
-import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=funnel1';
-import {paint} from './overlay.js?v=funnel1';
-import {limitRect} from './overdrive.js?v=funnel1';
-import {stageFunnels} from './funnels.js?v=funnel1';
+import {W,H,app,$,equip,prepare,render,adapt,graphics,canTouch,fxTier} from './view.js?v=impact1';
+import {g,audio,input,tick,changeForm,roll,blade,overdrive,launch,home,clearInput} from './battle.js?v=impact1';
+import {paint} from './overlay.js?v=impact1';
+import {limitRect} from './overdrive.js?v=impact1';
+import {stageFunnels} from './funnels.js?v=impact1';
 const radio=createCombatRadio(audio,document.getElementById('combatRadio'));
 const qa=new URLSearchParams(location.search).has('qa'),modal=$('modal'),pane=$('pane');
 // The visible HUD and the real button (touch, mouse, keyboard) share one
@@ -98,7 +98,7 @@ function guide(){
       row('サーカス回避','Space / 左クリック / A ボタン'):
       row('移動','WASD・矢印 / 左スティック')+row('照準','自動 / マウス')+row('射撃（長押し）','Z・Space / 左クリック / RT')+
       row('マルチロック一斉射','X / 右クリック / LB')+row('サーカス回避','Q / B ボタン'))+
-    '<p>左右でらせん状に、上下で縦に切り返します。方向キーなしなら自動で左右に回避。赤い「回避！」に合わせると反撃が発動し、500 pt を獲得します。</p>'+
+    '<p>移動しながら回避すると、左右でバレルロール、上下で縦の宙返り、斜めで鋭く切り返します。方向キーなしなら自動で左右に回避。赤い「回避！」に合わせると反撃が発動し、500 pt を獲得します。</p>'+
     row('変形','1・2・3 / F / Y')+row('ブースト','Shift / RB')+
     row('突進斬撃','E / X ボタン')+row('ポーズ・消音','Esc / M')+
     limitHelp()+lootHelp+
@@ -218,7 +218,7 @@ app.addEventListener('pointerdown',e=>{
     g.device='mouse';aim(e);press(e.button===2?'Missile':'Fire');
   }
 });
-function aim(e){input.pointer.x=e.clientX;input.pointer.y=e.clientY;input.pointer.t=g.easy?.93:2.12;}
+function aim(e){input.pointer.x=e.clientX;input.pointer.y=e.clientY;input.pointer.t=g.easy?2.02:2.12;}
 app.addEventListener('pointermove',e=>{
   if(drag&&drag.id===e.pointerId){g.orbit=drag.orbit+(e.clientX-drag.x)*.009;g.elevation=clamp(drag.elev+(e.clientY-drag.y)*.0026,-.65,.41);}
   else if(!g.menu&&!g.dialog&&e.pointerType==='mouse'&&!e.target.closest('button')){

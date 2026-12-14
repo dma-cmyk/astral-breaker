@@ -29,3 +29,11 @@
     left:auto;right:2vw;top:20vh;bottom:auto;transform:none;max-width:27vw;
   }
 }
+
+/* Keep nearby touch controls and the central dodge cues unobstructed. */
+@media (orientation:landscape) and (max-height:480px){
+  #app.touch #combatRadio{
+    left:auto;right:2vw;bottom:auto;top:max(54px,16vh);
+    transform:none;max-width:30vw;
+  }
+}

@@ -1,7 +1,8 @@
 // Reinforcement flights + every-mode salvage. No independent scheduler, listeners or
 // cached game references: pause, retry and home are controlled by battle.js.
 import {V,clamp,ease} from './airframe.js';
-import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js?v=funnel1';
+import {W,H,narrow,unit as U,fx,hud,project,newDrone} from './view.js?v=impact1';
+import {halfLane,top,bottom} from './flight.js?v=impact1';
 const {min,max,sin,cos,PI}=Math, TAU=2*PI;
 const colors=['#55eaff','#ffce45','#c998ff','#57ffa8','#f0a5ff','#98ffec'];
 const labels=['EXP','速射','吸引','修理','スターシャワー','ノヴァリング'];
@@ -70,7 +71,13 @@ function token(g,s,e,kind,i){
     x=g.p.x+(slot%2?1:-1)*3.6;
     y=g.p.y+(g.p.y<3?3.1:-2.72);
   }
-  const end=V(clamp(x,-13*span,13*span),clamp(y,-6.2,8),-2.3);
+  // Distribute salvage towards the outer lanes when the pilot banks wide.
+  // The guaranteed tutorial drops still land next to the pilot at the edge.
+  else {
+    x+=g.p.x-clamp(g.p.x,-9*span,9*span);y+=g.p.y-clamp(g.p.y,-6,6);
+  }
+  const edge=halfLane(W/H);
+  const end=V(clamp(x,-edge,edge),clamp(y,bottom,top),-2.3);
   const source=e.pos.clone();source.z=min(-9,source.z);
   const cap=narrow?42:64;
   if(s.drops.length>=cap){

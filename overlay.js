@@ -1,10 +1,11 @@
 import {V,clamp,lerp} from './airframe.js';
-import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier} from './view.js?v=funnel1';
-import {forms,guns} from './battle.js?v=funnel1';
-import {drawFunnels,RADIUS} from './funnels.js?v=funnel1';
-import {drawHorde} from './horde.js?v=funnel1';
-import {drawStarbreak,starbreakHud} from './starbreak.js?v=funnel1';
-import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=funnel1';
+import {W,H,narrow,unit as U,sky,fx as c,hud as h,ship,project,carrier,canTouch,fxTier,reducedMotion} from './view.js?v=impact1';
+import {forms,guns} from './battle.js?v=impact1';
+import {drawHostiles,hostileTell,hostileMarker,roleCue} from './hostiles.js?v=impact1';
+import {drawFunnels,RADIUS} from './funnels.js?v=impact1';
+import {drawHorde} from './horde.js?v=impact1';
+import {drawStarbreak,starbreakHud} from './starbreak.js?v=impact1';
+import {cutting,ignited,limitMeter,cutIn,limitRect} from './overdrive.js?v=impact1';
 const {PI,cos,sin,abs,min,max}=Math,TAU=PI*2,cyan='#6df6ff',red='#ff435e',gold='#ffdc77',white='#ffffff',navy='#021834df';
 const stamps=new Map();
 function glow(x,y,r,color,alpha=1,ratio=1){
@@ -61,7 +62,7 @@ function engines(g){
 // Two ribbons trace actual animated wingtips through the loop. Use world
 // points so the wake keeps its perspective as the camera pulls back.
 function wingWake(g){
-  if(g.trails.length<2)return;
+  if(g.trails.length<2||reducedMotion.matches)return;
   c.save();c.lineJoin='round';c.lineCap='round';
   for(let side=0;side<2;side++){
     const pts=g.trails.map(q=>{
@@ -246,6 +247,7 @@ function effects(g){
     const p=e.proj;
     glow(p.x,p.y,clamp((e.kind==='drone'?.86:e.kind==='part'?2.48:5.33)*p.s,6,86),'#ff163c',.69+.22*sin(t*7.2));
   }
+  drawHostiles(g);
   if(g.beam){
     const a=g.beam,v=a.vertical,q=project(g.p.clone().setComponent(v?0:1,a.value));
     const mid=v?q.x:q.y,d=q.s*2.2,fire=a.t<0;
@@ -320,6 +322,7 @@ function gauge(x,y,w,d,t,color,steps=0){
 }
 function marker(e,g){
   const p=e.proj;if(!p||!e.inView)return;
+  if(hostileMarker(g,e))return;
   const foc=g.focus===e,hot=e.locked>=1,isPart=e.kind!=='drone',s=isPart?(e.kind==='core'?3.9:2.55):2.21;
   if(e.minion&&!hot&&!foc){
     // Do not bury the larger craft in a wall of overlapping brackets.
@@ -386,7 +389,9 @@ function titleHud(g){
     disc(h,cx,cy,r,'#031b37b7');ring(h,cx,cy,r,'#a3e8ffab',1.25*u);ring(h,cx,cy,r*.55,'#73d7ff7a');
     line(h,cx-r,cy,cx+r,cy,'#99dbff5c');line(h,cx,cy-r,cx,cy+r,'#99dbff5c');
     for(const e of g.actors)if(e.ready){
-      const x=cx+clamp((e.pos.x-g.p.x)/50,-.7,.7)*r,y=cy+(e.pos.z/95+.39)*r;if(Math.hypot(x-cx,y-cy)<r-1)disc(h,x,y,e===g.focus?4*u:2.9*u,e===g.focus?gold:red);
+      // Keep contacts on the rim at the outer bank instead of losing them.
+      const dx=(e.pos.x-g.p.x)/62,dy=e.pos.z/110+.39,k=r/Math.max(1,Math.hypot(dx,dy)/.91);
+      disc(h,cx+k*dx,cy+k*dy,e===g.focus?4*u:2.9*u,e===g.focus?gold:red);
     }
     h.beginPath();h.moveTo(cx,cy+9*u);h.lineTo(cx+5*u,cy+20*u);h.lineTo(cx-5*u,cy+20*u);h.closePath();h.fillStyle=cyan;h.fill();
   }
@@ -438,15 +443,17 @@ function dodgeKey(g){
 function cue(g){
   if(g.dead||g.clear)return;
   const danger=g.danger,perfect=g.just>0,auto=g.easy;
+  const hazard=roleCue(g);
   const surround=g.funnels.ring?.mark&&!g.funnels.ring.fired;
   const escaped=surround&&g.funnels.ring.mark.distanceToSquared(g.p)>=RADIUS**2;
-  const primed=g.odReady>0&&!g.limitUses&&!danger&&!perfect&&!surround;
+  const primed=g.odReady>0&&!g.limitUses&&!danger&&!perfect&&!surround&&!hazard;
   const onboarding=g.wave===1&&!g.boss&&!g.dodges&&g.time<8;
-  if(!surround&&!danger&&!perfect&&!primed&&(!onboarding||g.limit))return;
+  if(!hazard&&!surround&&!danger&&!perfect&&!primed&&(!onboarding||g.limit))return;
   let text;
   const key=dodgeKey(g);
   if(perfect)text='JUST BREAK   +500';
   else if(danger)text=canTouch?'回避！':key+'   回避！';
+  else if(hazard)text=hazard;
   else if(surround)text=escaped?'包囲突破　赤い円に注意':'ファンネル包囲　赤い円の外へ';
   else if(primed)text=canTouch?'金色のゲージでリミッター解除':(g.device==='pad'?'LT':'R')+'   リミッター解除';
   else if(canTouch)text=auto?'自動攻撃　赤い合図で回避':'赤い合図で回避';
@@ -459,7 +466,7 @@ function cue(g){
   const d=(perfect||danger?37:32)*U;
   h.save();
   if(perfect)h.globalAlpha=clamp(g.just*4.5);
-  const fg=perfect||primed?gold:danger||surround?white:cyan,bg=perfect||primed?'#232346e8':danger?'#d81e42e8':surround&&!escaped?'#841338ed':'#031b3cd9';
+  const fg=perfect||primed?gold:danger||surround||hazard?white:cyan,bg=perfect||primed?'#232346e8':danger?'#d81e42e8':(surround&&!escaped||hazard&&!hazard.startsWith('圏外'))?'#841338ed':'#031b3cd9';
   plate((W-w)/2,y-.5*d,w,d,bg,fg);
   label(text,W*.5,y+U,size,fg,'center',false,perfect);
   h.restore();
@@ -467,7 +474,7 @@ function cue(g){
 export function paint(g){
   effects(g);
   if(g.menu)return;
-  drawHorde(g);drawFunnels(g);
+  drawHorde(g);drawFunnels(g);hostileTell(g);
   for(const e of g.actors)marker(e,g);
   if(!g.dead&&!g.clear)reticle(g);
   for(const a of g.points){

@@ -1,5 +1,5 @@
-import {findPilot} from './pilot-roster.js?v=funnel1';
-import {CUT_SECONDS} from './overdrive-cue.js?v=funnel1';
+import {findPilot} from './pilot-roster.js?v=impact1';
+import {CUT_SECONDS} from './overdrive-cue.js?v=impact1';
 const releaseSeconds=10;
 const keys=['launch','incoming','boss','hit','panic'];
 const lines={

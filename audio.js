@@ -1,5 +1,5 @@
-import {pilotBackups} from './pilot-voices.js?v=funnel1';
-import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=funnel1';
+import {pilotBackups} from './pilot-voices.js?v=impact1';
+import {RELEASE_AT, VOICE_SECONDS} from './overdrive-cue.js?v=impact1';
 // ASTRAL BREAKER — original score and synthesized SFX. Local stereo mixes + live Web Audio fallback.
 const RATE=24000, TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), note=n=>440*2**((n-69)/12);
 const shapes={
@@ -362,7 +362,7 @@ export function createAudio(){
   function fetchMix(name){
     if(!pending.has(name))pending.set(name,(async()=>{
       try{
-        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=funnel1':'./music/wings-'+name+'.mp3';
+        const source=name.startsWith('radio')?'./music/pilot-'+(name.slice(6)||'redline')+'.mp3?v=impact1':'./music/wings-'+name+'.mp3';
         const url=new URL(source,import.meta.url);
         const response=await fetch(url);
         if(!response.ok)return null;
@@ -395,7 +395,7 @@ export function createAudio(){
     if(!chatterBank.has(slug)){
       chatterBank.set(slug,(async()=>{
         try{
-          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=funnel1',import.meta.url));
+          const response=await fetch(new URL('./music/radio-'+slug+'.mp3?v=impact1',import.meta.url));
           if(!response.ok||!ctx)return null;
           return await ctx.decodeAudioData(await response.arrayBuffer());
         }catch{return null;}

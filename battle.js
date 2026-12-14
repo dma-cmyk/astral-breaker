@@ -1,10 +1,12 @@
 // A rail-flight combat system. Coordinates and patterned attacks are purely for gameplay.
 import {V,clamp,lerp,ease} from './airframe.js';
-import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=funnel1';
-import {createAudio} from './audio.js?v=funnel1';
-import {hordeStep,hordePower,dropLoot} from './horde.js?v=funnel1';
-import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=funnel1';
-import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=funnel1';
+import {ship,project,fromScreen,newDrone,dropDrone,carrier,prepare,W,H,narrow} from './view.js?v=impact1';
+import {createAudio} from './audio.js?v=impact1';
+import {hordeStep,hordePower,dropLoot} from './horde.js?v=impact1';
+import {freshStarbreak,beginStarbreak,endStarbreak,stepStarbreak} from './starbreak.js?v=impact1';
+import {freshFunnels,bossFunnels,ringThreat,stepFunnels} from './funnels.js?v=impact1';
+import {roleAt,hullAt,initRole,roleMotion,roleMultiplier,roleHit,encounter,stepHostiles,roleThreat} from './hostiles.js?v=impact1';
+import {flightInput,arcFor,fly} from './flight.js?v=impact1';
 export const audio=createAudio();
 export const LIMIT_SECONDS=10;
 const {PI,sin,cos,random,abs,max,min,hypot}=Math,TAU=PI*2;
@@ -36,7 +38,7 @@ function limitOff(){
   g.limit=0;endStarbreak(g);audio.overdrive?.(false);
 }
 function cleanup(){
-  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;g.funnels=null;
+  limitOff();g.od=g.odReady=g.limitUses=0;g.horde=null;g.starbreak=null;g.funnels=null;g.encounter=null;
   for(const e of g.actors)dropDrone(e);carrier.root.visible=false;
 }
 export function home(){
@@ -45,10 +47,10 @@ export function home(){
 }
 export function launch(mode){
   clearInput();cleanup();Object.assign(g,{
-    menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),funnels:freshFunnels(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
+    menu:false,dialog:'',mode,time:0,dist:0,starbreak:freshStarbreak(),funnels:freshFunnels(),encounter:encounter(),wave:0,cycle:0,phase:'wave',waveT:0,transition:0,
     hp:100,energy:100,score:0,kills:0,combo:0,comboT:0,maxCombo:0,chain:1,
     hit:0,shake:0,invuln:1.85,flash:0,stun:0,dead:0,clear:0,result:null,formsUsed:0,transformT:0,shifts:0,
-    p:V(),vx:0,vy:0,boost:0,boosting:false,exhausted:false,roll:0,rollCD:0,sign:1,slash:0,slashCD:0,slashVec:V(),
+    p:V(),flight:null,vx:0,vy:0,boost:0,boosting:false,exhausted:false,roll:0,rollCD:0,sign:1,slash:0,slashCD:0,slashVec:V(),
     glide:null,surge:0,rollMax:1,rollBuffer:0,dodges:0,justs:0,just:0,danger:false,reply:0,raid:null,raidCount:0,raidPeak:0,weaveT:0,lockTime:0,nextEdge:0,
     fireT:0,missileT:0,salvoCD:0,salvoMax:3.1,burstT:0,gunSide:1,salvos:0,lockCount:0,
     actors:[],shots:[],missiles:[],orbs:[],sparks:[],explosions:[],points:[],trails:[],beam:null,
@@ -69,14 +71,13 @@ function axes(){
   if(g.easy&&(x||y))input.pointer.t=0;
   if(g.easy&&input.pointer.t>0){
     const p=input.pointer;
-    x=clamp(((p.x/W-.5)*30*clamp(W/H,.7,1.1)-g.p.x)*.38,-1,1);
-    y=clamp(((.5-p.y/H)*17-g.p.y)*.46,-1,1);
+    return flightInput(g,{x:p.x/W,y:p.y/H},W/H);
   }
   return {x,y};
 }
 function redZone(){
   const beam=g.beam;
-  return ringThreat(g)||(beam&&beam.t>-.2&&beam.t<.54&&abs(beam.value-(beam.vertical?g.p.x:g.p.y))<3.1)||
+  return roleThreat(g)||ringThreat(g)||(beam&&beam.t>-.2&&beam.t<.54&&abs(beam.value-(beam.vertical?g.p.x:g.p.y))<3.1)||
     g.orbs.some(o=>!o.tested&&o.max-o.age<.56&&o.to.distanceToSquared(g.p)<(o.heavy?12:8.5));
 }
 export function roll(){
@@ -86,15 +87,9 @@ export function roll(){
     return;
   }
   if(!g.easy&&g.energy<16)return;
-  const {x,y}=axes(),tall=abs(y)>.17&&abs(y)>abs(x),px=g.p.x,py=g.p.y;
-  // A tap banks toward the open side. Directional input chooses the plane
-  // of the loop; at the rail boundary rebound instead of spinning in place.
-  let sx=abs(x)>.17?Math.sign(x):px>0?-1:1;
-  let sy=abs(y)>.17?Math.sign(y):py>0?-1:1;
-  if(px*sx>15*clamp(W/H,.7,1.1)-3.8)sx=-sx;
-  if(py*sy>5.55)sy=-sy;
-  const life=[.81,.73,.63][g.form];
-  g.sign=sx;g.glide={sx,sy,tall,life,k:0,ox:0,oy:0};
+  const {x,y}=axes();
+  g.glide=arcFor(g,x,y,W/H);
+  const {sx,life}=g.glide;g.sign=sx;
   g.roll=life;g.rollCD=g.rollMax=(g.easy?[1.59,1.42,1.21]:[1.09,1.00,.81])[g.form];
   g.rollBuffer=0;g.invuln=max(g.invuln,life*.87+.12);
   if(!g.easy)g.energy-=16;
@@ -125,15 +120,15 @@ function newWave(){
   const idx=(g.wave-1)%4,count=[8,11,13,15][idx]+min(3,g.cycle);
   for(let i=0;i<count;i++){
     const type=i===0&&idx>0?2:i%4===0&&idx>1?2:i%3===1?1:0;
-    const model=newDrone(type);
+    const role=roleAt(idx,i),model=newDrone(hullAt(role,type));
     const hp=Math.round([61,94,155][type]*(1+g.cycle*.17));
     const e=target('drone',model,hp,model.position);
     const rank=i%3,slot=Math.floor(i/3),cols=Math.ceil((count-rank)/3),dx=(slot-(cols-1)*.5);
     Object.assign(e,{i,type,lag:.095*i,rank,x:dx*13+3.4*(rank-1),y:(1-rank)*7.6+2.15,z:-38-rank*13-Math.abs(dx)*2,
       shift:TAU*i/count,spin:rand(0,6.28),next:rand(1.5,4),pass:rand(6.7,12.6),flying:0});
-    e.model.scale.setScalar([1,1.14,1.39][type]);e.pos.set(e.x*2,e.y*2,-146);
+    e.model.scale.setScalar([1,1.14,1.39][type]);e.pos.set(e.x*2,e.y*2,-146);initRole(e,role,g);
   }
-  banner('WAVE 0'+(idx+1),['ファンネル展開　｜　先行部隊を迎撃せよ','第二陣、急速接近','重装機を排除せよ','護衛隊を突破せよ'][idx]);
+  banner('WAVE 0'+(idx+1),['ファンネル展開　｜　先行部隊を迎撃せよ','第二陣、急速接近','触腕獣ヴェスパー　｜　赤い帯を避けろ','護衛隊を突破せよ'][idx]);
 }
 function activateBoss(){
   g.phase='boss';g.waveT=0;g.transition=0;g.hp=min(100,g.hp+20);g.energy=100;
@@ -199,7 +194,7 @@ function updateDrone(e,dt){
   x=lerp(x,e.x*2+18*side,ingress);y+=ingress*9;z=lerp(z,-156,ingress);
   e.pos.set(x*span,y,z);
   e.model.rotation.order='YXZ';e.model.rotation.set(.062*c-.06,PI+.34*s+ingress*side*.92,.39*cos(t*.99+q)+ingress*side*.6);
-  e.ready=t>.36&&z<-8;
+  e.ready=t>.36&&z<-8;roleMotion(e,g,t,dt);
 }
 // Animated comic-book volley. The entire formation is choreographed at
 // spawn: the player can leave its marked zones and watch the tips sail past.
@@ -313,10 +308,12 @@ function burst(pos,size=1,type='pop'){
 function damage(e,power,kind){
   if(!e?.alive||g.dead||g.clear)return;
   const comboBoost=g.transformT>0?1.32:1;
-  const dealt=min(e.hp,power*comboBoost);
-  e.hp-=dealt;e.flash=.077;
+  const dealt=min(e.hp,power*comboBoost*roleMultiplier(e));
+  // Preserve the giant's markings even under sustained multi-hit fire.
+  e.hp-=dealt;e.flash=e.role==='vesper' ? .035 : .077;
+  if(e.role)roleHit(g,e,audio);
   charge(dealt*.084);
-  e.model.children[0].material.uniforms.flash.value=.84;
+  e.model.children[0].material.uniforms.flash.value=e.role==='vesper' ? .33 : .84;
   burst(e.pos,.72,'spark');g.assist=.113;
   if(e.hp>0){audio.play('hit',{gain:.68});return;}
   e.alive=false;e.inView=false;e.model.visible=false;
@@ -327,11 +324,11 @@ function damage(e,power,kind){
   g.combo++;g.comboT=3.63;g.maxCombo=max(g.maxCombo,g.combo);g.formsUsed|=1<<g.form;
   g.chain=min(5,1+.25*Math.floor(g.combo/2));
   const bonus=(kind==='blade'?1.4:1)*comboBoost*(e.minion&&g.mode!=='endless'?.32:1);
-  const value=Math.round((boss?e.kind==='core'?12000:2300:[380,590,950][e.type])*g.chain*bonus/10)*10;
+  const value=Math.round((e.role==='vesper'?4400:boss?e.kind==='core'?12000:2300:[380,590,950][e.type])*g.chain*bonus/10)*10;
   g.score+=value;
   g.points.push({p:e.pos.clone(),value,life:1.05,tag:g.transformT>0?'SHIFT':kind==='blade'?'SLASH':boss?'BREAK':''});
   if(g.combo%5===0)audio.play('combo');
-  burst(e.pos,boss?4.5:2.34);
+  burst(e.pos,e.role==='vesper'?6.7:boss?4.5:2.34);
   g.shake=max(g.shake,boss?.44:.18);audio.play(boss?'break':'kill',{pan:clamp(e.pos.x/27,-1,1)});
   if(boss)g.stun=.048;
   if(e.kind==='core'){
@@ -466,22 +463,8 @@ function move(dt){
   if(boost&&!g.boosting){audio.play('boost');g.shake=max(g.shake,.23);}
   g.boosting=boost;g.boost=lerp(g.boost,+boost,1-Math.exp(-dt*7.8));
   g.energy=clamp(g.energy+dt*(boost?-26:g.roll>0||g.slash>0?0:18),0,100);
-  const f=g.form,spd=[18.5,30.2,22.3][f]*(1+g.boost*.66)*(g.limit?[1.17,1.21,1.13][f]:1),a=1-Math.exp(-dt*(g.easy?[15,21,17]:[8.4,21,14])[f]);
-  g.vx=lerp(g.vx,x*spd,a);g.vy=lerp(g.vy,y*spd*.757,a);
-  const span=clamp(W/H, .7,1.1);
-  let dx=0,dy=0;g.surge=0;
-  const v=g.glide;
-  if(v){
-    const k=v.k=clamp(1-g.roll/v.life),bell=sin(PI*k),sweep=sin(TAU*k)*bell;
-    // Animated offsets are additive: never suspend the player's steering.
-    const slide=1-(1-k)**3,loop=bell*bell;
-    const ox=v.sx*(v.tall?5.7*loop+1.6*ease(k):8.8*slide+5.8*sweep);
-    const oy=v.sy*(v.tall?5.8*slide+3.3*sweep:5.35*loop+1.36*ease(k));
-    dx=ox-v.ox;dy=oy-v.oy;v.ox=ox;v.oy=oy;g.surge=bell;
-    if(!g.roll)g.glide=null;
-  }
-  const steer=1-.55*g.surge;
-  g.p.x=clamp(g.p.x+dx+dt*g.vx*steer,-15*span,15*span);g.p.y=clamp(g.p.y+dy+dt*g.vy*steer,-8.4,9.1);
+  const f=g.form;
+  fly(g,x,y,dt,W/H);
   g.speed=[1460,414,705][f]*(1+g.boost*1.36+(g.limit?(f===0?.46:.33):0))+hypot(g.vx,g.vy)*8+g.surge*1850;
   g.dist+=dt*g.speed*.024;
   audio.engine(.18+g.speed/5200,boost||g.surge>.18);
@@ -519,11 +502,12 @@ export function tick(dt){
   move(dt);
   hordeStep(g,dt,audio,target);
   if(g.boss)updateBoss(dt);else for(const e of g.actors)updateDrone(e,dt);
-  prepare(g);lockOn(dt);attack(dt);
+  prepare(g);lockOn(dt);stepHostiles(g,dt,audio,hurt,damage);attack(dt);
   hordePower(g,dt,audio,damage);
   stepStarbreak(g,dt,LIMIT_SECONDS-g.limit,audio,damage);
   if(!g.clear&&!g.dead)stepFunnels(g,dt,audio,damage);
-  if((g.glide||g.limit)&&g.time>=(g.nextEdge||0)){
+  if((g.glide||g.limit||g.boost>.22||g.flight.rush>.64)&&g.time>=(g.nextEdge||0)){
+    if(g.trails.length&&g.time-g.trails.at(-1).t>.073)g.trails.length=0;
     g.trails.push({t:g.time,edge:ship.wingtips.map(w=>w.getWorldPosition(V()))});
     g.nextEdge=g.time+.013;
   }
